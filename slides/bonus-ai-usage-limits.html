@@ -86,6 +86,10 @@ ul.tight li::marker { color: var(--gold); }
 .btn:hover { border-color: var(--gold); color: var(--gold); }
 .btn.primary { background: var(--gold); color: var(--ink); border-color: var(--gold); }
 .btn.primary:hover { color: var(--ink); filter: brightness(1.08); }
+.btn.good-btn { background: var(--good); color: var(--ink); border-color: var(--good); }
+.btn.good-btn:hover { color: var(--ink); filter: brightness(1.08); }
+.btn.bad-btn { background: rgba(255,122,107,.16); color: var(--bad); border-color: var(--bad); }
+.btn.bad-btn:hover { background: var(--bad); color: var(--ink); }
 .btn[aria-pressed=true] { background: rgba(255,210,31,.16); border-color: var(--gold); color: var(--gold); }
 .btn:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
@@ -129,8 +133,12 @@ table.budget tr.hi-good td { background: rgba(95,211,141,.10); }
 .sim-kv .k { color: var(--muted); }
 .cmd { background: var(--ink); border: 1px solid var(--line); border-left: 4px solid var(--gold); padding: 10px 14px; font-family: var(--mono); font-size: 20px; color: var(--paper); overflow-x: auto; }
 
-.slide:has(.cue) { padding: 44px 88px 50px; gap: 15px; }
-.slide:has(.cue) h2 { font-size: 54px; }
+/* Animated canvases */
+canvas.anim { background: var(--ink); border: 2px solid var(--line); width: 100%; height: auto; display: block; }
+.anim-panel { background: var(--panel); border: 1px solid var(--line); border-top: 8px solid var(--gold); padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+
+.slide:has(.cue) { padding: 42px 84px 48px; gap: 14px; }
+.slide:has(.cue) h2 { font-size: 52px; }
 .slide:has(.cue) .panel { padding: 18px 22px; gap: 12px; }
 
 .notes { display: none; }
@@ -158,7 +166,7 @@ body.show-notes .notes-panel { display: block; }
   <p class="lede">How one real club session burned a 5-hour budget in 24 minutes — and how to stretch yours 10×.</p>
   <div class="plan">
     <span><strong>Case study:</strong> $4.01 in 24 minutes</span>
-    <span><strong>Lab:</strong> 5-hour budget simulator</span>
+    <span><strong>Demos:</strong> Backpack race &amp; trash compactor</span>
     <span><strong>Skill:</strong> Diagnose it yourself</span>
   </div>
 </div>
@@ -175,7 +183,7 @@ body.show-notes .notes-panel { display: block; }
 
 <!-- SLIDE 3: REAL CASE STUDY -->
 <section class="slide" aria-label="Real club case study">
-<aside class="notes" data-time="4 min"><ul><li><strong>Walk through the real numbers:</strong> This actually happened in club on a paid $20/seat OpenCode Go Teams account.</li><li>Between 3:47 PM and 4:11 PM (24 minutes), two prompts triggered 91 automatic tool calls on a huge month-old chat (324k–395k tokens deep) using <code>qwen4-max</code>.</li><li>The 5-hour cap on <code>qwen4-max</code> is $4.00. The session spent $4.01 — hitting 100% to the penny and locking out Go for 4h 37m.</li></ul></aside>
+<aside class="notes" data-time="4 min"><ul><li><strong>Walk through the real numbers:</strong> This actually happened in club on a paid $20/seat OpenCode Go Teams account.</li><li>Between 3:47 PM and 4:11 PM (24 minutes), two prompts triggered 91 automatic tool calls on a huge month-old chat (324k–395k tokens deep) using <code>qwen4-max</code>.</li><li>The 5-hour cap on <code>qwen4-max</code> is $4.00. The session spent $4.01 — hitting 100% to the penny and locking out Go for 4h 37m.</li><li>Another club session the very same day grew to <strong>824k tokens</strong> on <code>glm-5.3</code> and burned its huge $41 cap in 51 minutes!</li></ul></aside>
 <div class="eyebrow">Real club receipt · 24 minutes of coding</div>
 <h2>How <em>$4.01</em> vanished in 24 minutes</h2>
 <div class="cols wide-left">
@@ -231,7 +239,7 @@ body.show-notes .notes-panel { display: block; }
 
 <!-- SLIDE 5: INTERACTIVE BUDGET SIMULATOR -->
 <section class="slide" aria-label="Interactive 5-hour budget simulator">
-<aside class="notes" data-time="5 min"><ul><li><strong>Do:</strong> Start with the default (today's real meltdown: <code>qwen4-max</code> at 395k context with 2 cold cache misses = $4.01, 24 min).</li><li><strong>Experiment 1:</strong> Keep <code>qwen4-max</code>, slide context down from 395k to 60k, and set cold misses to 0. Watch the runtime jump from 24 min to ~3.7 hours!</li><li><strong>Experiment 2:</strong> Put context back to 395k and switch model to <code>mimo-v2.6-flash</code> or <code>deepseek-v4.1-flash</code>. Even on the exact same giant chat, it lasts 25–35 hours!</li></ul></aside>
+<aside class="notes" data-time="4 min"><ul><li><strong>Do:</strong> Start with the default (today's real meltdown: <code>qwen4-max</code> at 350k avg context with 2 cold cache misses = $4.03, 24 min).</li><li><strong>Experiment 1:</strong> Keep <code>qwen4-max</code>, slide context down from 350k to 60k, and set cold misses to 0. Watch the runtime jump from 24 min to ~3.7 hours!</li><li><strong>Experiment 2:</strong> Put context back to 350k and switch model to <code>mimo-v2.6-flash</code> or <code>deepseek-v4.1-flash</code>. Even on the exact same giant chat, it lasts 25–35 hours!</li></ul></aside>
 <div class="eyebrow">Live simulator · test before you burn</div>
 <h2>Will your setup survive <em>5 hours</em>?</h2>
 <div class="cue"><strong>Try this:</strong> Start on today's ~350k avg meltdown. Then slide context down to 60k — or switch to <code>mimo-v2.6-flash</code> / <code>deepseek-v4.1-flash</code>.</div>
@@ -264,18 +272,52 @@ body.show-notes .notes-panel { display: block; }
     <div class="meter-track"><div class="meter-fill" id="sim-bar" style="width:100%;background:var(--bad)"></div></div>
     <div class="sim-kv">
       <span class="k">5-hour cap (Go Teams):</span><span id="sim-cap">$4.00</span>
-      <span class="k">Cost for 24 min (91 turns):</span><span id="sim-cost">$4.01 (100%)</span>
-      <span class="k">Cache reads (91× context):</span><span id="sim-cr">$2.38</span>
-      <span class="k">Cache writes / uncached:</span><span id="sim-cw">$1.43</span>
+      <span class="k">Cost for 24 min (91 turns):</span><span id="sim-cost">$4.03 (101%)</span>
+      <span class="k">Cache reads (91× context):</span><span id="sim-cr">$2.39</span>
+      <span class="k">Cache writes / uncached:</span><span id="sim-cw">$1.44</span>
       <span class="k">Output tokens (43k):</span><span id="sim-out">$0.20</span>
     </div>
   </div>
 </div>
 </section>
 
-<!-- SLIDE 6: CACHE & CONTEXT -->
+<!-- SLIDE 6: GOOFY ANIMATION #1 — THE HORNET BACKPACK RACE -->
+<section class="slide" aria-label="Hornet backpack race animation">
+<aside class="notes" data-time="4 min"><ul><li><strong>Visual metaphor:</strong> AI models have zero memory between turns — every tool call literally straps your <em>entire chat history</em> onto the Hornet's back and flies it to the AI server!</li><li><strong>Do:</strong> Watch the Fresh Chat Hornet zip effortlessly with its tiny golden <code>GAME.md</code> backpack while the Hoarder Hornet piles up ridiculous junk (old stack traces, half-eaten pizza, <code>v2_FINAL_FINAL</code>, an 824k anvil) and sprays dollar bills everywhere!</li><li><strong>Click "Pause 6 min":</strong> Drop the ice-cube cache miss (<code>-$0.69</code> in one turn!). Then click <strong>"/compact Hoarder!"</strong> to watch the junk beam away and the Hornet rocket back to full speed.</li></ul></aside>
+<div class="eyebrow">Live animation · why old chats drain your wallet</div>
+<h2>Fresh chat vs. <em>hoarding the same chat</em> forever</h2>
+<div class="cue"><strong>Watch &amp; click:</strong> Every prompt piles more junk onto the Hoarder Hornet. Try <strong>Pause 6 min</strong> (cache expires!) then smash <strong>/compact Hoarder!</strong></div>
+<div class="anim-panel live">
+  <canvas class="anim" id="race-canvas" width="1380" height="430" aria-label="Animated race comparing a fast fresh-chat hornet against an overloaded hoarder-chat hornet"></canvas>
+  <div class="row">
+    <button class="btn primary" id="race-send">+ Send Prompt</button>
+    <button class="btn" id="race-auto" aria-pressed="true">Auto-Run: ON</button>
+    <button class="btn bad-btn" id="race-freeze">Pause 6 min (Expire Cache!)</button>
+    <button class="btn good-btn" id="race-compact">/compact Hoarder!</button>
+    <button class="btn" id="race-reset" style="margin-left:auto">Reset</button>
+  </div>
+</div>
+</section>
+
+<!-- SLIDE 7: GOOFY ANIMATION #2 — THE /COMPACT TRASH COMPACTOR -->
+<section class="slide" aria-label="Hydraulic trash compactor animation">
+<aside class="notes" data-time="3 min"><ul><li><strong>What does <code>/compact</code> (or starting fresh with <code>GAME.md</code>) actually do?</strong> It crushes 395,000 tokens of messy back-and-forth debugging into ONE tiny 20,000-token summary brick!</li><li><strong>Do:</strong> Hit <strong>CRUSH IT (/compact)</strong> to slam the Hornet hydraulic press down onto the chaotic pile of error logs and failed tries, turning it into a shiny 20k gold brick (20× lighter per turn!).</li><li><strong>Real club warning:</strong> Even on <code>glm-5.3</code> (the biggest $41/5h bucket!), another club chat grew to <strong>824,000 tokens</strong> and burned all $41 in 51 minutes. Compacting beats any model!</li></ul></aside>
+<div class="eyebrow">Live animation · hydraulic context crusher</div>
+<h2>What <em>/compact</em> &amp; <code>GAME.md</code> actually do</h2>
+<div class="cue"><strong>Smash the button:</strong> Crush 395k tokens of chaotic debugging junk into one clean 20k brick — 20× cheaper on every turn!</div>
+<div class="anim-panel live">
+  <canvas class="anim" id="press-canvas" width="1380" height="420" aria-label="Animated hydraulic press crushing a 395k token pile of chat junk into a compact 20k golden summary brick"></canvas>
+  <div class="row">
+    <button class="btn primary" id="press-crush">CRUSH IT (/compact)</button>
+    <button class="btn" id="press-dump">Dump 395k Junk Back In</button>
+    <span class="small muted" id="press-status" style="margin-left:auto">Pile: 395,000 tokens · ~$0.044/turn (and $0.74 on cache miss!)</span>
+  </div>
+</div>
+</section>
+
+<!-- SLIDE 8: CACHE & CONTEXT -->
 <section class="slide" aria-label="Prompt caching and fresh sessions">
-<aside class="notes" data-time="3 min"><ul><li><strong>Mental model:</strong> An AI model has zero memory between API calls. Every single tool call (reading a file, editing a line, running a test) re-sends the <em>entire conversation</em> from turn 1.</li><li>Prompt caching gives a big discount if the prefix matches within ~5 minutes. On <code>qwen4-max</code>, a cache write costs 25× more than a cache read ($1.875 vs $0.075 per 1M tokens).</li><li>Connect back to Lesson 2: starting a fresh chat + keeping rules in <code>GAME.md</code> doesn't just make the AI smarter — it saves 80% of your budget!</li></ul></aside>
+<aside class="notes" data-time="3 min"><ul><li><strong>Mental model:</strong> Connect the two animations to the exact technical rules: prompt caching discounts repeated prefixes within ~5 minutes, but a cold cache miss on <code>qwen4-max</code> costs 25× more than a cache read ($1.875 vs $0.075 per 1M).</li><li>Even a huge $41/5h bucket (<code>glm-5.3</code>) burned out in 51 minutes when one club chat hit <strong>824k tokens</strong> (150.8M cache reads × $0.26/M = $39.20!).</li><li>Connect back to Lesson 2: starting a fresh chat + keeping rules in <code>GAME.md</code> makes the AI smarter AND saves 80%+ of your budget.</li></ul></aside>
 <div class="eyebrow">Under the hood · prompt caching</div>
 <h2>Every tool call re-reads the <em>whole chat</em></h2>
 <div class="cols">
@@ -290,8 +332,8 @@ body.show-notes .notes-panel { display: block; }
   <div class="panel top-good">
     <h3>3 habits that save 80% of tokens</h3>
     <ul class="tight">
-      <li><strong>New feature = new chat.</strong> Don't carry last week's 350k thread into today's task.</li>
-      <li><strong>Compact at ~100k tokens.</strong> Smaller context = faster replies + cheaper turns.</li>
+      <li><strong>New feature = new chat.</strong> Never drag a 400k–800k thread into your next feature.</li>
+      <li><strong>Compact at ~100k tokens.</strong> Even a $41 bucket melts in 51 min at 824k tokens!</li>
       <li><strong>Save rules in <code>GAME.md</code>.</strong> Fresh chats stay smart without 300k of old logs.</li>
     </ul>
   </div>
@@ -299,9 +341,9 @@ body.show-notes .notes-panel { display: block; }
 <p class="callout">In a 395k chat, 10 tool calls read <em>4 million tokens</em> — before you even finish one feature.</p>
 </section>
 
-<!-- SLIDE 7: MODEL PLAYBOOK -->
+<!-- SLIDE 9: MODEL PLAYBOOK -->
 <section class="slide" aria-label="Model playbook">
-<aside class="notes" data-time="3 min"><ul><li><strong>Walk through the 3 buckets:</strong> Students should pick a model intentionally like picking a tool from a toolbox, not blindly clicking whatever has "max" in the name.</li><li>Point out the trap: <code>qwen4-max</code>, <code>glm-5.4</code>, <code>minimax-m4</code>, <code>kimi-k3</code>, and <code>grok-4.7</code> all share the tiny $4 / 5h cap. And <code>claude-haiku-5-5</code> jumps 5× in price once a chat passes 100k tokens!</li><li>Also note: <code>deepseek-v4.1-flash</code> and <code>longcat-2.5</code> require Global regions enabled in Console › Settings › Privacy; <code>mimo-v2.6-flash</code>, <code>hy4-flash</code>, and <code>glm-5.3</code> work with default US/EU settings.</li></ul></aside>
+<aside class="notes" data-time="3 min"><ul><li><strong>Walk through the 3 buckets:</strong> Students should pick a model intentionally like picking a tool from a toolbox, not blindly clicking whatever has "max" in the name.</li><li>Point out the trap: <code>qwen4-max</code>, <code>glm-5.4</code>, <code>minimax-m4</code>, <code>kimi-k3</code>, and <code>grok-4.7</code> all share the tiny $4 / 5h cap. And <code>claude-haiku-5-5</code> jumps 5× in price once a chat passes 100k tokens!</li><li>Also note: free models ALSO have an account-wide rate limit if you hammer 250+ calls in a row — fresh chats protect your free quota too!</li></ul></aside>
 <div class="eyebrow">Model playbook · pick the right tool</div>
 <h2>Match the model to the <em>job</em></h2>
 <div class="cols three">
@@ -331,13 +373,13 @@ body.show-notes .notes-panel { display: block; }
       <li><code>opencode/hy4-flash-free</code></li>
       <li><code>opencode/big-pickle</code></li>
     </ul>
-    <p class="small muted">Start a fresh chat first (some cap at 200k).</p>
+    <p class="small muted">Start fresh first — free has an account-wide cap too if spammed!</p>
   </div>
 </div>
 <p class="callout">Avoid <code>qwen4-max</code>, <code>glm-5.4</code>, <code>minimax-m4</code>, and <code>kimi-k3</code> for long loops — save them for <em>one-shot</em> hard bugs in a fresh chat.</p>
 </section>
 
-<!-- SLIDE 8: HOW TO INSPECT IT YOURSELF -->
+<!-- SLIDE 10: HOW TO INSPECT IT YOURSELF -->
 <section class="slide" aria-label="How to inspect your own usage">
 <aside class="notes" data-time="3 min"><ul><li><strong>Core club expectation:</strong> You're learning to be real developers. When a tool stops working, you don't just raise your hand and say "it's broken" — you inspect the evidence first.</li><li>Show students where every piece of truth lives: the OpenCode token counter, <code>opencode auth list</code>, the OpenCode Console Go dashboard, and the two public APIs (<code>/v1/usage</code> and <code>/v1/models</code>).</li></ul></aside>
 <div class="eyebrow">Developer ownership · inspect the numbers</div>
@@ -364,22 +406,22 @@ body.show-notes .notes-panel { display: block; }
 <p class="callout">You can also check live remaining quota anytime via <code>https://opencode.ai/inference/go/v1/usage</code>.</p>
 </section>
 
-<!-- SLIDE 9: 4-STEP CHECKLIST -->
+<!-- SLIDE 11: 4-STEP CHECKLIST -->
 <section class="slide" aria-label="4-step troubleshooting checklist">
-<aside class="notes" data-time="2 min"><ul><li><strong>Club rule:</strong> Before asking an advisor "why am I out of usage?", run through these 4 steps and bring your findings.</li><li>Emphasize step 4: hitting a 5-hour cap should never stop you from building for the rest of club — free models are always available in a fresh chat.</li></ul></aside>
+<aside class="notes" data-time="2 min"><ul><li><strong>Club rule:</strong> Before asking an advisor "why am I out of usage?", run through these 4 steps and bring your findings.</li><li>Emphasize step 4: hitting a 5-hour cap should never stop you from building for the rest of club — start a fresh chat on a free model right away.</li></ul></aside>
 <div class="eyebrow">Troubleshooting protocol · check yourself first</div>
 <h2>Hit a limit? Run these <em>4 checks</em> first</h2>
 <ol class="steps">
   <li><div><strong>Read the exact error message.</strong><small>Is it <code>401</code> (signed out) or <code>429 GoUsageLimitError</code> (shows 5-hour vs weekly vs monthly + reset time)?</small></div></li>
   <li><div><strong>Check your model &amp; context size.</strong><small>Are you on a tiny <code>$4/5h</code> model (like <code>qwen4-max</code>) or inside a 200k+ old conversation?</small></div></li>
   <li><div><strong>Check your usage windows.</strong><small>Look at <code>opencode.ai/console</code> → Go (or <code>/v1/usage</code>) so you know when the window resets.</small></div></li>
-  <li><div><strong>Switch to a free model in a fresh chat &amp; keep shipping.</strong><small>Pick <code>opencode/deepseek-v4.1-flash-free</code> or <code>opencode/mimo-v2.6-flash-free</code> so you never sit stuck.</small></div></li>
+  <li><div><strong>Switch to a free model in a fresh chat &amp; keep shipping.</strong><small>Pick <code>opencode/deepseek-v4.1-flash-free</code> or <code>opencode/mimo-v2.6-flash-free</code> in a <strong>new chat</strong> so you don't burn the free cap too.</small></div></li>
 </ol>
 </section>
 
-<!-- SLIDE 10: QUIZ -->
+<!-- SLIDE 12: QUIZ -->
 <section class="slide" aria-label="Did it stick quiz">
-<aside class="notes" data-time="2 min"><ul><li><strong>Do:</strong> Read each question out loud, let the room vote, then click their answer. Green = right, red = wrong.</li><li>Answers: 1) $4.00 (20% of the monthly pool). 2) The 5-minute cache expired, causing a full cache write. 3) Start a fresh chat on a free model and note why you hit the cap.</li></ul></aside>
+<aside class="notes" data-time="2 min"><ul><li><strong>Do:</strong> Read each question out loud, let the room vote, then click their answer. Green = right, red = wrong.</li><li>Answers: 1) $4.00 (20% of the monthly pool). 2) The 5-minute cache expired, causing a full cache write. 3) Start a fresh chat on a free model and diagnose why you hit the cap.</li></ul></aside>
 <div class="eyebrow">Quick check · vote, then click</div>
 <h2>Did it stick?</h2>
 <div class="quiz live">
@@ -410,7 +452,7 @@ body.show-notes .notes-panel { display: block; }
 </div>
 </section>
 
-<!-- SLIDE 11: 5-MINUTE INVESTIGATION CHALLENGE -->
+<!-- SLIDE 13: 5-MINUTE INVESTIGATION CHALLENGE -->
 <section class="slide" aria-label="5-minute investigation challenge">
 <aside class="notes" data-time="5 min"><ul><li><strong>Hands-on accountability lab (5 min):</strong> Have every student audit their own laptop before resuming game dev.</li><li>Walk around and ask pairs: "Which model did you pick, what's its 5-hour dollar cap, and how big is your current chat?"</li><li>Once they show their math to a neighbor, they start a fresh chat (with rules saved in <code>GAME.md</code>) and get back to building!</li></ul></aside>
 <div class="eyebrow">5-minute challenge · prove it yourself</div>
@@ -501,7 +543,62 @@ body.show-notes .notes-panel { display: block; }
   show(fromHash());
 })();
 
-// Interactive 5-hour budget burn simulator (live Go Teams rates per 1M tokens)
+const $ = id => document.getElementById(id);
+const slideOn = el => el.closest('.slide').classList.contains('on');
+const animate = (el, frame) => {
+  let last = performance.now();
+  const loop = () => {
+    const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (slideOn(el) && !document.hidden) frame(dt);
+    requestAnimationFrame(loop);
+  };
+  loop();
+};
+
+// Shared goofy Hornet renderer with expressions (happy, sweat, dizzy)
+function drawHornet(ctx, cx, cy, u, face, mood, t) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(face < 0 ? -u : u, u);
+  const flap = Math.sin(t * (mood === 'sweat' ? 28 : 18)) * 0.28;
+  // Wings
+  ctx.fillStyle = 'rgba(245,242,232,.85)';
+  ctx.save(); ctx.translate(-6, -12); ctx.rotate(-0.4 + flap);
+  ctx.beginPath(); ctx.ellipse(0, -5, 14, 7, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.translate(6, -12); ctx.rotate(0.3 - flap);
+  ctx.beginPath(); ctx.ellipse(0, -5, 12, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  // Stinger & striped body
+  ctx.fillStyle = '#ffd21f';
+  ctx.beginPath(); ctx.moveTo(-22, -5); ctx.lineTo(-34, 0); ctx.lineTo(-22, 5); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(-22, -11, 36, 22, 9); ctx.fill();
+  ctx.fillStyle = '#07090b';
+  [-14, -5, 4].forEach(x => ctx.fillRect(x, -11, 5, 22));
+  // Head
+  ctx.fillStyle = '#f5a800';
+  ctx.beginPath(); ctx.roundRect(12, -10, 15, 20, 6); ctx.fill();
+  // Eyes by mood
+  if (mood === 'dizzy') {
+    ctx.strokeStyle = '#07090b'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(18, -6); ctx.lineTo(24, 0); ctx.moveTo(24, -6); ctx.lineTo(18, 0); ctx.stroke();
+  } else if (mood === 'sweat') {
+    ctx.fillStyle = '#f5f2e8'; ctx.beginPath(); ctx.arc(21, -3, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#07090b'; ctx.beginPath(); ctx.arc(22, -3, 2, 0, Math.PI * 2); ctx.fill();
+    // Worried brow
+    ctx.strokeStyle = '#07090b'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(16, -8); ctx.lineTo(25, -6); ctx.stroke();
+  } else {
+    ctx.fillStyle = '#07090b'; ctx.fillRect(19, -5, 4, 4);
+    // Happy smile
+    ctx.strokeStyle = '#07090b'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.arc(21, 1, 4, 0.2, Math.PI - 0.3); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// =============================================================
+// SLIDE 5: INTERACTIVE 5-HOUR BUDGET SIMULATOR
+// =============================================================
 (() => {
   const MODELS = {
     'qwen4-max':           { cap5h: 4.00,  cr: 0.075,  cw: 1.875, out: 4.50 },
@@ -514,7 +611,6 @@ body.show-notes .notes-panel { display: block; }
   let model = 'qwen4-max';
   let misses = 2;
 
-  const $ = id => document.getElementById(id);
   const ctxSlider = $('sim-ctx');
   const modelBtns = [...document.querySelectorAll('#sim-models .btn')];
 
@@ -575,15 +671,509 @@ body.show-notes .notes-panel { display: block; }
   $('sim-miss-0').onclick = () => { misses = 0; $('sim-miss-0').setAttribute('aria-pressed', 'true'); $('sim-miss-2').setAttribute('aria-pressed', 'false'); update(); };
   $('sim-miss-2').onclick = () => { misses = 2; $('sim-miss-2').setAttribute('aria-pressed', 'true'); $('sim-miss-0').setAttribute('aria-pressed', 'false'); update(); };
   $('sim-reset').onclick = () => {
-    model = 'qwen4-max';
-    misses = 2;
-    ctxSlider.value = 350;
+    model = 'qwen4-max'; misses = 2; ctxSlider.value = 350;
     modelBtns.forEach(x => x.setAttribute('aria-pressed', String(x.dataset.m === model)));
     $('sim-miss-2').setAttribute('aria-pressed', 'true');
     $('sim-miss-0').setAttribute('aria-pressed', 'false');
     update();
   };
   update();
+})();
+
+// =============================================================
+// SLIDE 6: GOOFY ANIMATION #1 — THE HORNET BACKPACK RACE
+// =============================================================
+(() => {
+  const cv = $('race-canvas'), ctx = cv.getContext('2d');
+  const W = 1380, H = 430;
+  const JUNK = [
+    { label: 'Old Bug #1', color: '#45505e' },
+    { label: '500-line log', color: '#5c3b3b' },
+    { label: 'oops typo', color: '#5c4b2b' },
+    { label: 'v2_FINAL_FINAL', color: '#5a3a5e' },
+    { label: 'why is it red?', color: '#6b3636' },
+    { label: '14x game.js', color: '#395266' },
+    { label: 'cold pizza', color: '#7a5228' },
+    { label: 'ANVIL 824k!', color: '#8f2d2d' },
+  ];
+
+  let auto = true, t = 0, autoTimer = 0;
+  let fresh, hoard, particles = [], freezeFlash = 0, compactFlash = 0;
+
+  function reset() {
+    fresh = { x: 200, dir: 1, trips: 3, ctxK: 40, spent: 0.09, budget: 4.00, boost: 0 };
+    hoard = { x: 200, dir: 1, trips: 3, crates: 4, ctxK: 260, spent: 1.35, budget: 4.00, dead: false, boost: 0 };
+    particles = [];
+    freezeFlash = 0;
+    compactFlash = 0;
+    autoTimer = 0;
+  }
+
+  function spawnParticle(x, y, vx, vy, text, color, life = 1.2) {
+    particles.push({ x, y, vx, vy, text, color, life, max: life });
+  }
+
+  function sendPrompt() {
+    // Fresh hornet stays lean & fast
+    fresh.trips++;
+    fresh.ctxK = 35 + (fresh.trips % 3) * 10;
+    fresh.spent = Math.min(fresh.budget, fresh.spent + 0.015);
+    fresh.boost = 0.6;
+    spawnParticle(fresh.x, 90, (Math.random() - .5) * 40, -55, '-$0.01', '#5fd38d', 0.9);
+
+    // Hoarder hornet piles on another crate & hemorrhages cash
+    if (!hoard.dead) {
+      hoard.trips++;
+      hoard.crates = Math.min(JUNK.length, hoard.crates + 1);
+      hoard.ctxK = Math.min(824, hoard.ctxK + 85);
+      const turnCost = (hoard.ctxK / 1000) * 0.65;
+      hoard.spent = Math.min(hoard.budget, hoard.spent + turnCost);
+      for (let k = 0; k < 4; k++) {
+        spawnParticle(hoard.x - 10, 320 - hoard.crates * 12, -50 - Math.random() * 90, -50 - Math.random() * 80, '-$$$', '#ff7a6b', 1.2);
+      }
+      if (hoard.spent >= hoard.budget) {
+        hoard.dead = true;
+        spawnParticle(hoard.x, 265, 0, -30, '429 OUT OF FUEL!', '#ff7a6b', 2.2);
+      }
+    }
+  }
+
+  function expireCache() {
+    if (hoard.dead) return;
+    freezeFlash = 1.6;
+    const hit = (hoard.ctxK / 1000) * 1.875;
+    hoard.spent = Math.min(hoard.budget, hoard.spent + hit);
+    spawnParticle(hoard.x, 255, 0, -45, `CACHE EXPIRED! -$${hit.toFixed(2)}`, '#7bdff2', 1.9);
+    for (let k = 0; k < 6; k++) {
+      spawnParticle(hoard.x, 310, (Math.random() - .5) * 180, -80 - Math.random() * 90, '*', '#7bdff2', 1.1);
+    }
+    if (hoard.spent >= hoard.budget) {
+      hoard.dead = true;
+      spawnParticle(hoard.x, 230, 0, -25, '429 LOCKED OUT!', '#ff7a6b', 2.2);
+    }
+  }
+
+  function compactHoarder() {
+    compactFlash = 1.3;
+    for (let k = 0; k < hoard.crates; k++) {
+      spawnParticle(hoard.x, 320 - k * 14, (Math.random() - .5) * 140, -140 - Math.random() * 70, 'POOF!', '#ffd21f', 1.0);
+    }
+    hoard.crates = 0;
+    hoard.ctxK = 25;
+    hoard.dead = false;
+    hoard.spent = Math.min(hoard.spent, 1.40);
+    hoard.boost = 1.1;
+    spawnParticle(hoard.x, 275, 0, -50, 'COMPACTED -> 25k!', '#5fd38d', 1.6);
+  }
+
+  function drawNode(x, y, title, sub, accent) {
+    ctx.fillStyle = '#12161a';
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect(x - 58, y - 42, 116, 84, 10); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = accent;
+    ctx.font = '700 20px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(title, x, y - 6);
+    ctx.fillStyle = '#a8b0b8';
+    ctx.font = '600 15px "JetBrains Mono", monospace';
+    ctx.fillText(sub, x, y + 20);
+  }
+
+  function drawHud(y, title, color, ctxK, spent, budget, trips, statusText) {
+    ctx.fillStyle = color;
+    ctx.font = '700 22px "JetBrains Mono", monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText(title, 26, y);
+
+    const pct = Math.max(0, 1 - spent / budget);
+    // Fuel bar
+    const bx = 435, bw = 210, bh = 20;
+    ctx.fillStyle = '#12161a'; ctx.fillRect(bx, y - 17, bw, bh);
+    ctx.fillStyle = pct > 0.45 ? '#5fd38d' : pct > 0.2 ? '#ffd21f' : '#ff7a6b';
+    ctx.fillRect(bx, y - 17, bw * pct, bh);
+    ctx.strokeStyle = '#2a3037'; ctx.lineWidth = 2; ctx.strokeRect(bx, y - 17, bw, bh);
+
+    ctx.fillStyle = '#f5f2e8';
+    ctx.font = '600 18px "JetBrains Mono", monospace';
+    ctx.fillText(`Fuel: ${Math.round(pct * 100)}% ($${spent.toFixed(2)}/$${budget.toFixed(2)})`, bx + bw + 14, y - 1);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = color;
+    ctx.fillText(`Context: ${ctxK}k · ${statusText}`, W - 26, y - 1);
+  }
+
+  function frame(dt) {
+    t += dt;
+    freezeFlash = Math.max(0, freezeFlash - dt);
+    compactFlash = Math.max(0, compactFlash - dt);
+    fresh.boost = Math.max(0, fresh.boost - dt);
+    hoard.boost = Math.max(0, hoard.boost - dt);
+
+    if (auto) {
+      autoTimer += dt;
+      if (autoTimer >= 2.2) {
+        autoTimer = 0;
+        if (hoard.dead) {
+          // Hold dramatic faceplant briefly, then auto-compact or keep showing
+          if (hoard.spent >= hoard.budget && t % 6 < 0.2) compactHoarder();
+        } else {
+          sendPrompt();
+        }
+      }
+    }
+
+    // Move Fresh Hornet (always snappy!)
+    const fSpeed = 380 + (fresh.boost > 0 ? 150 : 0);
+    fresh.x += fresh.dir * fSpeed * dt;
+    if (fresh.x > 1190) { fresh.x = 1190; fresh.dir = -1; }
+    if (fresh.x < 190) { fresh.x = 190; fresh.dir = 1; }
+
+    // Move Hoarder Hornet (gets hilariously slower with more crates!)
+    if (!hoard.dead) {
+      const hSpeed = Math.max(55, 340 - hoard.crates * 38) + (hoard.boost > 0 ? 170 : 0);
+      hoard.x += hoard.dir * hSpeed * dt;
+      if (hoard.x > 1190) { hoard.x = 1190; hoard.dir = -1; }
+      if (hoard.x < 190) { hoard.x = 190; hoard.dir = 1; }
+      if (hoard.crates >= 4 && Math.random() < dt * 4.5) {
+        spawnParticle(hoard.x + hoard.dir * 24, 330, hoard.dir * 35, -35, '💧', '#7bdff2', 0.7);
+      }
+    }
+
+    // Draw background & lane divider
+    ctx.fillStyle = '#07090b';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(95,211,141,.045)';
+    ctx.fillRect(0, 0, W, 195);
+    ctx.fillStyle = 'rgba(255,122,107,.045)';
+    ctx.fillRect(0, 200, W, 230);
+    ctx.strokeStyle = '#2a3037'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(0, 198); ctx.lineTo(W, 198); ctx.stroke();
+
+    // Dashed flight paths
+    ctx.save();
+    ctx.setLineDash([10, 10]); ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(95,211,141,.35)';
+    ctx.beginPath(); ctx.moveTo(155, 128); ctx.lineTo(1225, 128); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,122,107,.35)';
+    ctx.beginPath(); ctx.moveTo(155, 355); ctx.lineTo(1225, 355); ctx.stroke();
+    ctx.restore();
+
+    // Endpoints
+    drawNode(90, 128, 'YOU', 'Fresh chat', '#5fd38d');
+    drawNode(1290, 128, 'AI', 'Fast!', '#5fd38d');
+    drawNode(90, 355, 'YOU', 'Same chat', '#ff7a6b');
+    drawNode(1290, 355, 'AI', hoard.dead ? '429 STOP' : 'Overloaded', '#ff7a6b');
+
+    // HUDs
+    drawHud(34, 'LANE 1: FRESH / COMPACT CHAT', '#5fd38d', fresh.ctxK, fresh.spent, fresh.budget, fresh.trips, `${fresh.trips} features shipped`);
+    drawHud(232, 'LANE 2: SAME CHAT OVER & OVER', '#ff7a6b', hoard.ctxK, hoard.spent, hoard.budget, hoard.trips, hoard.dead ? 'RATE LIMITED!' : `${hoard.crates} junk crates`);
+
+    // Draw Fresh Hornet + neat tiny GAME.md briefcase + speed lines
+    const fy = 126 + Math.sin(t * 7) * 5;
+    ctx.strokeStyle = 'rgba(95,211,141,.6)'; ctx.lineWidth = 3;
+    for (let s = 0; s < 3; s++) {
+      const lx = fresh.x - fresh.dir * (48 + s * 16);
+      ctx.beginPath(); ctx.moveTo(lx, fy - 12 + s * 11); ctx.lineTo(lx - fresh.dir * 28, fy - 12 + s * 11); ctx.stroke();
+    }
+    // Neat golden GAME.md box on Fresh Hornet
+    ctx.fillStyle = '#ffd21f';
+    ctx.beginPath(); ctx.roundRect(fresh.x - 28, fy - 48, 56, 22, 4); ctx.fill();
+    ctx.fillStyle = '#07090b'; ctx.font = '700 12px "JetBrains Mono", monospace'; ctx.textAlign = 'center';
+    ctx.fillText('GAME.md', fresh.x, fy - 33);
+    drawHornet(ctx, fresh.x, fy, 1.35, fresh.dir, 'happy', t);
+
+    // Draw Hoarder Hornet + towering swaying junk skyscraper!
+    const strain = hoard.crates > 0 ? Math.sin(t * 14) * (1.5 + hoard.crates * 0.4) : 0;
+    const hy = hoard.dead ? 392 : 374 + strain;
+    if (hoard.boost > 0) {
+      ctx.fillStyle = '#ffd21f';
+      ctx.beginPath(); ctx.moveTo(hoard.x - hoard.dir * 38, hy - 8); ctx.lineTo(hoard.x - hoard.dir * 80, hy); ctx.lineTo(hoard.x - hoard.dir * 38, hy + 8); ctx.fill();
+    }
+    drawHornet(ctx, hoard.x, hy, 1.3, hoard.dir, hoard.dead ? 'dizzy' : (hoard.crates >= 3 ? 'sweat' : 'happy'), t);
+
+    if (hoard.crates === 0) {
+      ctx.fillStyle = '#5fd38d';
+      ctx.beginPath(); ctx.roundRect(hoard.x - 32, hy - 46, 64, 22, 4); ctx.fill();
+      ctx.fillStyle = '#07090b'; ctx.font = '700 12px "JetBrains Mono", monospace'; ctx.textAlign = 'center';
+      ctx.fillText('25k OK!', hoard.x, hy - 31);
+    } else {
+      // Towering swaying stack of junk crates (stays cleanly below Lane 2 HUD!)
+      for (let c = 0; c < hoard.crates; c++) {
+        const item = JUNK[c % JUNK.length];
+        const sway = hoard.dead
+          ? (c * 14 * (c % 2 ? 1 : -1))
+          : Math.sin(t * 5 + c * 0.45) * (c * 3.4);
+        const bw = 114 - (c % 2) * 8, bh = 15;
+        const bx = hoard.x - bw / 2 + sway;
+        const by = (hoard.dead ? 364 : hy - 22) - (c + 1) * (bh + 1);
+        ctx.save();
+        ctx.translate(bx + bw / 2, by + bh / 2);
+        ctx.rotate(hoard.dead ? (c * 0.14 * (c % 2 ? 1 : -1)) : sway * 0.008);
+        ctx.fillStyle = freezeFlash > 0 ? '#2b5876' : item.color;
+        ctx.strokeStyle = freezeFlash > 0 ? '#7bdff2' : '#ff7a6b';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.roundRect(-bw / 2, -bh / 2, bw, bh, 3); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f5f2e8';
+        ctx.font = '700 11px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(item.label, 0, 4);
+        ctx.restore();
+      }
+    }
+
+    // Freeze / Compact overlay banners
+    if (freezeFlash > 0) {
+      ctx.fillStyle = `rgba(123,223,242,${Math.min(0.28, freezeFlash * 0.2)})`;
+      ctx.fillRect(0, 200, W, 230);
+    }
+    if (compactFlash > 0) {
+      ctx.fillStyle = `rgba(95,211,141,${Math.min(0.25, compactFlash * 0.2)})`;
+      ctx.fillRect(0, 200, W, 230);
+    }
+
+    // Particles
+    particles = particles.filter(p => p.life > 0);
+    for (const p of particles) {
+      p.life -= dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 80 * dt;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.life / p.max);
+      ctx.fillStyle = p.color;
+      ctx.font = '700 22px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(p.text, p.x, p.y);
+      ctx.restore();
+    }
+  }
+
+  $('race-send').onclick = sendPrompt;
+  $('race-freeze').onclick = expireCache;
+  $('race-compact').onclick = compactHoarder;
+  $('race-reset').onclick = reset;
+  $('race-auto').onclick = e => {
+    auto = !auto;
+    e.target.setAttribute('aria-pressed', String(auto));
+    e.target.textContent = auto ? 'Auto-Run: ON' : 'Auto-Run: OFF';
+  };
+
+  reset();
+  frame(0);
+  animate(cv, frame);
+})();
+
+// =============================================================
+// SLIDE 7: GOOFY ANIMATION #2 — THE /COMPACT TRASH COMPACTOR
+// =============================================================
+(() => {
+  const cv = $('press-canvas'), ctx = cv.getContext('2d');
+  const W = 1380, H = 420;
+  const CHIPS = [
+    'fix the jump bug', 'Traceback: 1,200 lines', 'still broken!!', 'oops wrong file',
+    'make enemy faster', 'why is screen black?', 'old sprite v1', 'old sprite v2',
+    'wait undo that', 'npm ERR! 400 lines', 'try again pls', 'game.js copy #9',
+    'add laser sound', 'collision broke', 'fixed (for real)', '824k tokens?!'
+  ];
+
+  // State: 'full' | 'crushing' | 'lifting' | 'compacted'
+  let state = 'full';
+  let pressY = 58; // bottom of ram plate
+  let t = 0, shake = 0, sparks = [], bubbles = [];
+
+  function initBubbles() {
+    const colX = [165, 315, 468, 618];
+    bubbles = CHIPS.map((txt, idx) => ({
+      txt,
+      x: colX[idx % 4] + (Math.random() - 0.5) * 10,
+      y: 348 - Math.floor(idx / 4) * 48 + (Math.random() - 0.5) * 6,
+      rot: (Math.random() - 0.5) * 0.16,
+      w: Math.min(144, Math.max(114, txt.length * 7.2 + 18)),
+      h: 34,
+      color: ['#3a2224', '#382b1e', '#262b38', '#332238'][idx % 4],
+    }));
+  }
+
+  function dumpJunk() {
+    state = 'full';
+    pressY = 58;
+    sparks = [];
+    initBubbles();
+    $('press-status').textContent = 'Pile: 395,000 tokens · ~$0.044/turn (and $0.74 on a cache miss!)';
+  }
+
+  function crush() {
+    if (state === 'crushing' || state === 'lifting') return;
+    if (state === 'compacted') dumpJunk();
+    state = 'crushing';
+    $('press-status').textContent = 'CRUSHING 395,000 tokens of old chat logs...';
+  }
+
+  function frame(dt) {
+    t += dt;
+    shake = Math.max(0, shake - dt * 12);
+
+    if (state === 'crushing') {
+      pressY += 540 * dt;
+      if (pressY >= 324) {
+        pressY = 324;
+        shake = 1.0;
+        for (let k = 0; k < 22; k++) {
+          const a = -Math.PI + Math.random() * Math.PI;
+          const sp = 140 + Math.random() * 260;
+          sparks.push({ x: 390 + (Math.random() - .5) * 320, y: 340, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60, life: 0.9, max: 0.9, text: k % 4 === 0 ? 'CRUNCH!' : '✦' });
+        }
+        state = 'lifting';
+      }
+    } else if (state === 'lifting') {
+      pressY -= 260 * dt;
+      if (pressY <= 58) {
+        pressY = 58;
+        state = 'compacted';
+        $('press-status').textContent = 'COMPACTED: 20,000 tokens · 20× lighter, 20× cheaper, zero old noise!';
+      }
+    }
+
+    ctx.save();
+    if (shake > 0) {
+      ctx.translate((Math.random() - .5) * 14 * shake, (Math.random() - .5) * 14 * shake);
+    }
+    ctx.fillStyle = '#07090b';
+    ctx.fillRect(0, 0, W, H);
+
+    // Chamber frame (left 760px)
+    const cx0 = 70, cw = 640, floorY = 382;
+    ctx.fillStyle = '#0f1317';
+    ctx.fillRect(cx0, 26, cw, floorY - 26);
+    ctx.strokeStyle = '#2a3037'; ctx.lineWidth = 4;
+    ctx.strokeRect(cx0, 26, cw, floorY - 26);
+
+    // Chamber floor
+    ctx.fillStyle = '#2a3037';
+    ctx.fillRect(cx0 - 14, floorY, cw + 28, 18);
+
+    // Draw chat bubbles (squishing proportionally when ram presses down!)
+    if (state === 'full' || state === 'crushing') {
+      const space = Math.max(24, floorY - pressY);
+      const squish = Math.min(1, space / 220);
+      for (const b of bubbles) {
+        const relY = floorY - b.y;
+        const drawY = floorY - relY * squish - 10;
+        ctx.save();
+        ctx.translate(b.x, drawY);
+        ctx.rotate(b.rot * squish);
+        ctx.scale(1 + (1 - squish) * 0.25, Math.max(0.28, squish));
+        ctx.fillStyle = b.color;
+        ctx.strokeStyle = '#ff7a6b';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(-b.w / 2, -b.h / 2, b.w, b.h, 8); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f5f2e8';
+        ctx.font = '600 13px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(b.txt, 0, 4);
+        ctx.restore();
+      }
+    } else {
+      // Shiny golden compacted 20k brick!
+      const glow = 16 + Math.sin(t * 6) * 8;
+      const bw = 250, bh = 56, bx = cx0 + cw / 2 - bw / 2, by = floorY - bh - 4;
+      ctx.save();
+      ctx.shadowColor = '#ffd21f';
+      ctx.shadowBlur = glow;
+      ctx.fillStyle = '#ffd21f';
+      ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 8); ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = '#07090b';
+      ctx.font = '700 20px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('GAME.md + SUMMARY', cx0 + cw / 2, by + 26);
+      ctx.font = '700 15px "JetBrains Mono", monospace';
+      ctx.fillText('20,000 TOKENS (CLEAN!)', cx0 + cw / 2, by + 46);
+
+      // Happy hornet cheering beside the golden brick
+      drawHornet(ctx, cx0 + cw / 2 + 190, by + 18 + Math.sin(t * 7) * 5, 1.35, -1, 'happy', t);
+    }
+
+    // Hydraulic piston shaft + hazard ram plate
+    ctx.fillStyle = '#5c6672';
+    ctx.fillRect(cx0 + cw / 2 - 26, 0, 52, pressY - 26);
+    ctx.fillStyle = '#ffd21f';
+    ctx.fillRect(cx0 + 8, pressY - 28, cw - 16, 28);
+    // Hazard stripes on ram
+    ctx.save();
+    ctx.beginPath(); ctx.rect(cx0 + 8, pressY - 28, cw - 16, 28); ctx.clip();
+    ctx.fillStyle = '#07090b';
+    for (let sx = cx0 - 20; sx < cx0 + cw + 20; sx += 36) {
+      ctx.beginPath(); ctx.moveTo(sx, pressY); ctx.lineTo(sx + 16, pressY - 28); ctx.lineTo(sx + 32, pressY - 28); ctx.lineTo(sx + 16, pressY); ctx.fill();
+    }
+    ctx.restore();
+    ctx.strokeStyle = '#ffd21f'; ctx.lineWidth = 3;
+    ctx.strokeRect(cx0 + 8, pressY - 28, cw - 16, 28);
+
+    // Right-side scoreboard panel
+    const rx = 760, rw = 570;
+    ctx.fillStyle = '#12161a';
+    ctx.strokeStyle = state === 'compacted' ? '#5fd38d' : '#ff7a6b';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect(rx, 26, rw, 372, 10); ctx.fill(); ctx.stroke();
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = state === 'compacted' ? '#5fd38d' : '#ff7a6b';
+    ctx.font = '400 32px "Graduate", Georgia, serif';
+    ctx.fillText(state === 'compacted' ? 'AFTER /COMPACT' : 'BEFORE /COMPACT', rx + 28, 76);
+
+    ctx.fillStyle = '#f5f2e8';
+    ctx.font = '700 54px "Graduate", Georgia, serif';
+    ctx.fillText(state === 'compacted' ? '20,000 TOKENS' : '395,000 TOKENS', rx + 28, 144);
+
+    ctx.font = '600 20px "JetBrains Mono", monospace';
+    const lines = state === 'compacted'
+      ? [
+          ['Per tool call:', '20x LIGHTER', '#5fd38d'],
+          ['Dead weight:', '0% (cleaned!)', '#5fd38d'],
+          ['Cache-miss hit:', '$0.04 (not $0.74!)', '#5fd38d'],
+          ['Rules saved in:', 'GAME.md + AGENTS.md', '#ffd21f'],
+        ]
+      : [
+          ['Per tool call:', '395k re-read EVERY turn', '#ff7a6b'],
+          ['Dead weight:', '95% old noise & logs', '#ff7a6b'],
+          ['Cache-miss hit:', '$0.74 in ONE turn', '#ff7a6b'],
+          ['Club record:', '824k burned $41 in 51m', '#ffd21f'],
+        ];
+    lines.forEach(([k, v, col], idx) => {
+      const ly = 204 + idx * 46;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#a8b0b8'; ctx.fillText(k, rx + 28, ly);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = col; ctx.fillText(v, rx + rw - 28, ly);
+    });
+    ctx.textAlign = 'left';
+
+    // Sparks
+    sparks = sparks.filter(s => s.life > 0);
+    for (const s of sparks) {
+      s.life -= dt;
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.vy += 420 * dt;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, s.life / s.max);
+      ctx.fillStyle = '#ffd21f';
+      ctx.font = '700 22px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(s.text, s.x, s.y);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  $('press-crush').onclick = crush;
+  $('press-dump').onclick = dumpJunk;
+
+  dumpJunk();
+  frame(0);
+  animate(cv, frame);
 })();
 
 document.querySelectorAll('.quiz .btn').forEach(b => b.onclick = () => b.classList.add(b.dataset.ok === '1' ? 'right' : 'wrong'));
