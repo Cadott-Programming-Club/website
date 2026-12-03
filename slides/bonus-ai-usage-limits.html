@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bonus: Own Your AI Usage: Tokens, Cache &amp; Limits</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Graduate&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root {
+  --ink: #07090b;
+  --panel: #12161a;
+  --line: #2a3037;
+  --gold: #ffd21f;
+  --paper: #f5f2e8;
+  --muted: #a8b0b8;
+  --good: #5fd38d;
+  --bad: #ff7a6b;
+  --trace: rgba(255, 210, 31, .14);
+  --display: "Graduate", "Rockwell Extra Bold", Georgia, serif;
+  --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--ink); color: var(--paper); font-family: var(--body); overflow: hidden; }
+.viewport { position: fixed; inset: 0; display: grid; place-items: center; padding-inline: 16px; }
+.stage { width: 1600px; height: 900px; position: absolute; top: 50%; left: 50%; transform-origin: center; flex: none; }
+.slide {
+  position: absolute; inset: 0; padding: 54px 96px 64px; display: flex; flex-direction: column; gap: 22px;
+  background:
+    linear-gradient(90deg, var(--trace) 1px, transparent 1px) 0 0 / 80px 80px,
+    linear-gradient(var(--trace) 1px, transparent 1px) 0 0 / 80px 80px,
+    var(--ink);
+  border: 1px solid var(--line);
+  opacity: 0; visibility: hidden; transition: opacity .35s ease;
+}
+.slide.on { opacity: 1; visibility: visible; }
+.slide::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 18px;
+  background: repeating-linear-gradient(-45deg, var(--gold) 0 28px, var(--ink) 28px 56px); }
+.eyebrow { font-family: var(--mono); font-size: 23px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+h1, h2 { font-family: var(--display); font-weight: 400; margin: 0; text-wrap: balance; line-height: 1.04; text-transform: uppercase; }
+h1 { font-size: 84px; }
+h2 { font-size: 62px; }
+h1 em, h2 em { font-style: normal; color: var(--gold); }
+p, li { font-size: 29px; line-height: 1.36; margin: 0; }
+.lede { font-size: 33px; color: var(--muted); max-width: 38ch; }
+.muted { color: var(--muted); }
+.gold { color: var(--gold); }
+.good { color: var(--good); }
+.bad { color: var(--bad); }
+.small { font-size: 23px; }
+.big-q { font-family: var(--display); font-size: 76px; line-height: 1.08; text-transform: uppercase; text-wrap: balance; margin: auto 0; max-width: 22ch; }
+.big-q em { font-style: normal; color: var(--gold); }
+.plan { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 2px; }
+.plan span { font-family: var(--mono); font-size: 19px; background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--gold); padding: 7px 12px; color: var(--paper); }
+.plan strong { color: var(--gold); margin-right: 6px; }
+.cue { font-family: var(--mono); font-size: 19px; line-height: 1.3; background: rgba(255,210,31,.09); border: 1px solid rgba(255,210,31,.45); border-left: 5px solid var(--gold); padding: 8px 14px; color: var(--paper); }
+.cue strong { color: var(--gold); text-transform: uppercase; margin-right: 6px; }
+.callout { font-size: 28px; border-left: 8px solid var(--gold); padding-left: 22px; }
+.callout em { font-style: normal; color: var(--gold); }
+.title { flex-direction: row; align-items: center; gap: 48px; }
+.title .words { display: flex; flex-direction: column; gap: 20px; flex: 1; min-width: 0; }
+.title img { width: 400px; height: 400px; object-fit: cover; border-radius: 50%; border: 6px solid var(--gold); box-shadow: 0 0 80px rgba(255,210,31,.25); flex: none; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; flex: 1; min-height: 0; }
+.cols.three { grid-template-columns: 1fr 1fr 1fr; gap: 24px; }
+.cols.wide-left { grid-template-columns: 1.25fr 1fr; }
+.panel { background: var(--panel); border: 1px solid var(--line); padding: 24px 28px; display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; }
+.panel.top { border-top: 8px solid var(--gold); }
+.panel.top-good { border-top: 8px solid var(--good); }
+.panel.top-bad { border-top: 8px solid var(--bad); }
+.panel h3 { font-family: var(--display); font-weight: 400; font-size: 34px; margin: 0; text-transform: uppercase; color: var(--gold); }
+.panel.top-good h3 { color: var(--good); }
+.panel.top-bad h3 { color: var(--bad); }
+.panel p, .panel li { font-size: 26px; }
+ul.tight { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 10px; }
+ul.tight li::marker { color: var(--gold); }
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; counter-reset: s; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 68px 1fr; align-items: baseline; font-size: 30px; line-height: 1.26; }
+.steps li::before { content: counter(s); font-family: var(--display); font-size: 48px; color: var(--gold); }
+.steps code, code { font-family: var(--mono); color: var(--gold); font-size: .88em; }
+.steps small { display: block; font-size: 23px; color: var(--muted); margin-top: 4px; }
+
+.btn { font: 600 22px var(--mono); background: var(--panel); color: var(--paper); border: 2px solid var(--line); padding: 10px 18px; cursor: pointer; }
+.btn:hover { border-color: var(--gold); color: var(--gold); }
+.btn.primary { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+.btn.primary:hover { color: var(--ink); filter: brightness(1.08); }
+.btn[aria-pressed=true] { background: rgba(255,210,31,.16); border-color: var(--gold); color: var(--gold); }
+.btn:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+input[type=range] { accent-color: var(--gold); width: 100%; height: 26px; cursor: pointer; }
+
+details { background: var(--panel); padding: 14px 22px; border-left: 6px solid var(--gold); }
+summary { font: 600 23px var(--mono); color: var(--gold); cursor: pointer; }
+details p { margin-top: 10px; font-size: 25px; }
+summary:focus-visible { outline: 3px solid var(--gold); }
+
+.quiz { display: flex; flex-direction: column; gap: 22px; }
+.quiz .q { font-size: 30px; font-weight: 700; }
+.quiz .opts { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+.quiz .btn { font-size: 21px; padding: 10px 16px; }
+.quiz .btn.right { background: var(--good); border-color: var(--good); color: var(--ink); }
+.quiz .btn.wrong { background: transparent; border-color: var(--bad); color: var(--bad); text-decoration: line-through; }
+
+/* Receipt / stats styling */
+.receipt { font-family: var(--mono); font-size: 22px; display: flex; flex-direction: column; gap: 9px; }
+.receipt .rline { display: flex; justify-content: space-between; gap: 16px; border-bottom: 1px dashed var(--line); padding-bottom: 6px; }
+.receipt .rline.total { border-bottom: none; border-top: 2px solid var(--bad); padding-top: 10px; font-size: 26px; font-weight: 600; color: var(--bad); }
+.stat-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.stat-box { background: var(--panel); border: 1px solid var(--line); border-left: 6px solid var(--gold); padding: 14px 20px; }
+.stat-box .num { font-family: var(--display); font-size: 46px; color: var(--gold); line-height: 1; }
+.stat-box .lbl { font-family: var(--mono); font-size: 19px; color: var(--muted); margin-top: 4px; }
+
+/* Budget comparison table */
+table.budget { width: 100%; border-collapse: collapse; font-size: 24px; }
+table.budget th, table.budget td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); }
+table.budget th { font-family: var(--mono); font-size: 20px; text-transform: uppercase; color: var(--gold); border-bottom: 2px solid var(--gold); }
+table.budget td.mono { font-family: var(--mono); font-size: 22px; }
+table.budget tr.hi-bad td { background: rgba(255,122,107,.10); }
+table.budget tr.hi-good td { background: rgba(95,211,141,.10); }
+
+/* Simulator meter */
+.sim-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 26px; flex: 1; min-height: 0; }
+.meter-track { width: 100%; height: 42px; background: var(--ink); border: 2px solid var(--line); position: relative; overflow: hidden; }
+.meter-fill { height: 100%; transition: width .25s ease, background-color .25s ease; }
+.sim-big { font-family: var(--display); font-size: 62px; line-height: 1; }
+.sim-kv { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; font-family: var(--mono); font-size: 21px; }
+.sim-kv .k { color: var(--muted); }
+.cmd { background: var(--ink); border: 1px solid var(--line); border-left: 4px solid var(--gold); padding: 10px 14px; font-family: var(--mono); font-size: 20px; color: var(--paper); overflow-x: auto; }
+
+.slide:has(.cue) { padding: 44px 88px 50px; gap: 15px; }
+.slide:has(.cue) h2 { font-size: 54px; }
+.slide:has(.cue) .panel { padding: 18px 22px; gap: 12px; }
+
+.notes { display: none; }
+.notes-panel { position: fixed; left: 0; right: 0; bottom: 0; max-height: 46vh; overflow: auto; background: #f5f2e8; color: #07090b; border-top: 6px solid var(--gold); padding: 14px 24px 64px 24px; z-index: 4; display: none; font: 19px/1.45 var(--body); }
+body.show-notes .notes-panel { display: block; }
+.notes-panel h4 { margin: 0 0 6px; font: 600 15px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.notes-panel ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; }
+.notes-panel li { font-size: 19px; line-height: 1.45; }
+.notes-panel code { color: #07090b; background: #e4dcc0; padding: 1px 6px; font-size: 17px; }
+
+.nav { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 8px; align-items: center; z-index: 5; }
+.nav button { font: 600 15px var(--mono); background: var(--panel); color: var(--paper); border: 1px solid var(--line); padding: 8px 12px; cursor: pointer; }
+.nav button:hover { border-color: var(--gold); color: var(--gold); }
+.count { font: 15px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; padding-inline: 6px; }
+@media (prefers-reduced-motion: reduce) { .slide, .meter-fill { transition: none; } }
+</style>
+<div class="viewport"><main class="stage" id="stage">
+
+<!-- SLIDE 1: TITLE -->
+<section class="slide title on" aria-label="Bonus lesson title">
+<aside class="notes" data-time="1 min"><ul><li><strong>Goal:</strong> Help students understand how OpenCode Go usage limits actually work, why a real club session burned its entire 5-hour budget in 24 minutes, and make them responsible for diagnosing their own usage before asking an advisor.</li><li><strong>Framing:</strong> Keep the real case study anonymous — the lesson is about engineering habits and reading real metrics, not blaming anyone.</li></ul></aside>
+<div class="words">
+  <div class="eyebrow">Bonus Lesson · AI Engineering Habits</div>
+  <h1>Own your <em>AI usage</em>: tokens, cache &amp; limits</h1>
+  <p class="lede">How one real club session burned a 5-hour budget in 24 minutes — and how to stretch yours 10×.</p>
+  <div class="plan">
+    <span><strong>Case study:</strong> $4.01 in 24 minutes</span>
+    <span><strong>Lab:</strong> 5-hour budget simulator</span>
+    <span><strong>Skill:</strong> Diagnose it yourself</span>
+  </div>
+</div>
+<img alt="Cadott hornet mascot on a circuit board" src="/assets/hornet.jpg">
+</section>
+
+<!-- SLIDE 2: WARM-UP -->
+<section class="slide" aria-label="Warm-up">
+<aside class="notes" data-time="2 min"><ul><li><strong>Ask:</strong> Has anyone ever hit "usage limit reached" and thought OpenCode was broken or logged out?</li><li>Point out that real engineers don't guess "maybe the app is glitching" — they check the logs, the pricing, and the math. Everything we're about to show came straight from public docs and local session numbers.</li></ul></aside>
+<div class="eyebrow">Warm-up · hands up</div>
+<p class="big-q">Ever hit <em>"usage limit reached"</em> when you barely started — and thought the app was broken?</p>
+<p class="lede">Spoiler: it wasn't logged out. Every token is metered, and you can check the math yourself.</p>
+</section>
+
+<!-- SLIDE 3: REAL CASE STUDY -->
+<section class="slide" aria-label="Real club case study">
+<aside class="notes" data-time="4 min"><ul><li><strong>Walk through the real numbers:</strong> This actually happened in club on a paid $20/seat OpenCode Go Teams account.</li><li>Between 3:47 PM and 4:11 PM (24 minutes), two prompts triggered 91 automatic tool calls on a huge month-old chat (324k–395k tokens deep) using <code>qwen4-max</code>.</li><li>The 5-hour cap on <code>qwen4-max</code> is $4.00. The session spent $4.01 — hitting 100% to the penny and locking out Go for 4h 37m.</li></ul></aside>
+<div class="eyebrow">Real club receipt · 24 minutes of coding</div>
+<h2>How <em>$4.01</em> vanished in 24 minutes</h2>
+<div class="cols wide-left">
+  <div class="panel top-bad">
+    <h3>The actual session receipt</h3>
+    <div class="receipt">
+      <div class="rline"><span>Model (Go Teams $20/mo)</span><span class="gold">qwen4-max ($4.00 / 5h cap)</span></div>
+      <div class="rline"><span>Chat size (month-old thread)</span><span>324k → 395k tokens / turn</span></div>
+      <div class="rline"><span>Agent loop</span><span>91 tool calls in 24 min</span></div>
+      <div class="rline"><span>2 cold cache writes (692k + 70k)</span><span>$1.43</span></div>
+      <div class="rline"><span>31.8M cache-read tokens</span><span>$2.38</span></div>
+      <div class="rline"><span>43.4k output tokens</span><span>$0.20</span></div>
+      <div class="rline total"><span>TOTAL SPENT IN 24 MIN</span><span>$4.01 → 100% LOCKED</span></div>
+    </div>
+  </div>
+  <div class="panel top">
+    <h3>3 silent multipliers</h3>
+    <ul class="tight">
+      <li><strong>Tiny bucket:</strong> <code>qwen4-max</code> only gets <strong>$4.00 per 5 hours</strong> on Go Teams.</li>
+      <li><strong>Giant old chat:</strong> Every single tool call re-sent ~395k tokens of old history.</li>
+      <li><strong>5-min cache timeout:</strong> Pausing &gt;5 min forced a <code>$0.69</code> full-context rewrite in <em>one</em> turn.</li>
+    </ul>
+  </div>
+</div>
+<p class="callout">Not a bug. Not logged out. <em>Exact token math.</em></p>
+</section>
+
+<!-- SLIDE 4: HOW OPENCODE GO LIMITS WORK -->
+<section class="slide" aria-label="How OpenCode Go limits work">
+<aside class="notes" data-time="4 min"><ul><li><strong>Key concept:</strong> A $20/member Go Teams seat does NOT mean unlimited clicks. Every model has a monthly dollar allowance, and your 5-hour window is strictly 20% of that pool.</li><li>Look at the huge gap: <code>qwen4-max</code> gives $4 per 5 hours, while <code>glm-5.3</code> gives $41 (10× more!) and <code>deepseek-v4.1-flash</code> gives $21 with 25× cheaper cache reads.</li><li>Click the reveal bar at the bottom to explain <em>why</em> OpenCode prices models differently (bulk discounts &amp; reserved GPU capacity).</li></ul></aside>
+<div class="eyebrow">Follow the money · the 20% rule</div>
+<h2>Your $20 plan is a <em>dollar pool</em>, not unlimited clicks</h2>
+<div class="stat-strip">
+  <div class="stat-box"><div class="num">20%</div><div class="lbl">5-hour rolling window (starts on 1st call)</div></div>
+  <div class="stat-box"><div class="num">50%</div><div class="lbl">Weekly cap (resets Mon 00:00 UTC)</div></div>
+  <div class="stat-box"><div class="num">100%</div><div class="lbl">Monthly allowance per seat</div></div>
+</div>
+<div class="panel" style="padding:14px 22px;">
+  <table class="budget">
+    <thead>
+      <tr><th>Model (Go Teams $20/seat)</th><th>Monthly pool</th><th>5-hour cap</th><th>Cache read / 1M</th><th>Cache write / 1M</th></tr>
+    </thead>
+    <tbody>
+      <tr class="hi-bad"><td class="mono bad">qwen4-max (plus glm-5.4, minimax-m4, kimi-k3)</td><td class="mono">$20</td><td class="mono bad">$4.00</td><td class="mono">$0.075</td><td class="mono bad">$1.875</td></tr>
+      <tr class="hi-good"><td class="mono good">mimo-v2.6-flash / glm-5.3-flash</td><td class="mono">$65</td><td class="mono good">$13.00</td><td class="mono">$0.003–$0.03</td><td class="mono good">$0</td></tr>
+      <tr class="hi-good"><td class="mono good">deepseek-v4.1-flash / hy4-flash</td><td class="mono">$105</td><td class="mono good">$21.00</td><td class="mono">$0.003</td><td class="mono good">$0</td></tr>
+      <tr class="hi-good"><td class="mono good">glm-5.3 (flagship coding)</td><td class="mono">$205</td><td class="mono good">$41.00</td><td class="mono">$0.26</td><td class="mono good">$0</td></tr>
+    </tbody>
+  </table>
+</div>
+<details class="live"><summary>Why do some models get $205/mo while others only get $20/mo?</summary><p>OpenCode gets bulk discounts and reserved GPUs on some models and passes those savings on as bigger pools. Newer or list-price models (like <code>qwen4-max</code>, <code>glm-5.4</code>, <code>minimax-m4</code>) don't have those discounts yet, so their pool is small.</p></details>
+</section>
+
+<!-- SLIDE 5: INTERACTIVE BUDGET SIMULATOR -->
+<section class="slide" aria-label="Interactive 5-hour budget simulator">
+<aside class="notes" data-time="5 min"><ul><li><strong>Do:</strong> Start with the default (today's real meltdown: <code>qwen4-max</code> at 395k context with 2 cold cache misses = $4.01, 24 min).</li><li><strong>Experiment 1:</strong> Keep <code>qwen4-max</code>, slide context down from 395k to 60k, and set cold misses to 0. Watch the runtime jump from 24 min to ~3.7 hours!</li><li><strong>Experiment 2:</strong> Put context back to 395k and switch model to <code>mimo-v2.6-flash</code> or <code>deepseek-v4.1-flash</code>. Even on the exact same giant chat, it lasts 25–35 hours!</li></ul></aside>
+<div class="eyebrow">Live simulator · test before you burn</div>
+<h2>Will your setup survive <em>5 hours</em>?</h2>
+<div class="cue"><strong>Try this:</strong> Start on today's ~350k avg meltdown. Then slide context down to 60k — or switch to <code>mimo-v2.6-flash</code> / <code>deepseek-v4.1-flash</code>.</div>
+<div class="sim-grid live">
+  <div class="panel top">
+    <h3>1. Pick model &amp; session shape</h3>
+    <div class="row" id="sim-models" role="group" aria-label="Choose model">
+      <button class="btn" data-m="qwen4-max" aria-pressed="true">qwen4-max ($4)</button>
+      <button class="btn" data-m="glm-5.3" aria-pressed="false">glm-5.3 ($41)</button>
+      <button class="btn" data-m="glm-5.3-flash" aria-pressed="false">glm-5.3-flash ($13)</button>
+      <button class="btn" data-m="mimo-v2.6-flash" aria-pressed="false">mimo-v2.6-flash ($13)</button>
+      <button class="btn" data-m="deepseek-v4.1-flash" aria-pressed="false">deepseek-v4.1-flash ($21)</button>
+    </div>
+    <div>
+      <p>Average chat context size: <strong class="gold" id="sim-ctx-val">350k tokens</strong></p>
+      <input type="range" id="sim-ctx" min="20" max="400" step="10" value="350" aria-label="Chat context size in thousands of tokens">
+    </div>
+    <div class="row">
+      <span class="small muted">Cold cache misses (pauses &gt; 5 min):</span>
+      <button class="btn" id="sim-miss-0" aria-pressed="false">0 misses</button>
+      <button class="btn" id="sim-miss-2" aria-pressed="true">2 misses</button>
+      <button class="btn primary" id="sim-reset" style="margin-left:auto">Replay 24-min meltdown</button>
+    </div>
+    <p class="small muted">Simulates 91 active agent tool turns (24 min of steady coding) with 43k output tokens.</p>
+  </div>
+  <div class="panel top" id="sim-out-panel">
+    <h3>2. 5-hour budget impact</h3>
+    <div class="sim-big" id="sim-hrs">0.4 hrs</div>
+    <p class="small" id="sim-verdict">Runs out in ~24 minutes at this pace!</p>
+    <div class="meter-track"><div class="meter-fill" id="sim-bar" style="width:100%;background:var(--bad)"></div></div>
+    <div class="sim-kv">
+      <span class="k">5-hour cap (Go Teams):</span><span id="sim-cap">$4.00</span>
+      <span class="k">Cost for 24 min (91 turns):</span><span id="sim-cost">$4.01 (100%)</span>
+      <span class="k">Cache reads (91× context):</span><span id="sim-cr">$2.38</span>
+      <span class="k">Cache writes / uncached:</span><span id="sim-cw">$1.43</span>
+      <span class="k">Output tokens (43k):</span><span id="sim-out">$0.20</span>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- SLIDE 6: CACHE & CONTEXT -->
+<section class="slide" aria-label="Prompt caching and fresh sessions">
+<aside class="notes" data-time="3 min"><ul><li><strong>Mental model:</strong> An AI model has zero memory between API calls. Every single tool call (reading a file, editing a line, running a test) re-sends the <em>entire conversation</em> from turn 1.</li><li>Prompt caching gives a big discount if the prefix matches within ~5 minutes. On <code>qwen4-max</code>, a cache write costs 25× more than a cache read ($1.875 vs $0.075 per 1M tokens).</li><li>Connect back to Lesson 2: starting a fresh chat + keeping rules in <code>GAME.md</code> doesn't just make the AI smarter — it saves 80% of your budget!</li></ul></aside>
+<div class="eyebrow">Under the hood · prompt caching</div>
+<h2>Every tool call re-reads the <em>whole chat</em></h2>
+<div class="cols">
+  <div class="panel top">
+    <h3>Cache hit vs. cache miss</h3>
+    <ul class="tight">
+      <li>Models don't "remember" — OpenCode re-sends the full chat on <strong>every turn</strong>.</li>
+      <li><strong>Cache hit</strong> (active chat): discounted read (<code>$0.075/M</code> on <code>qwen4-max</code>, <code>$0.003/M</code> on <code>deepseek-v4.1-flash</code>).</li>
+      <li><strong>Cache miss</strong> (old chat or &gt;5 min pause): pays full <strong>cache write</strong> — up to <strong>25× more</strong> in a single turn!</li>
+    </ul>
+  </div>
+  <div class="panel top-good">
+    <h3>3 habits that save 80% of tokens</h3>
+    <ul class="tight">
+      <li><strong>New feature = new chat.</strong> Don't carry last week's 350k thread into today's task.</li>
+      <li><strong>Compact at ~100k tokens.</strong> Smaller context = faster replies + cheaper turns.</li>
+      <li><strong>Save rules in <code>GAME.md</code>.</strong> Fresh chats stay smart without 300k of old logs.</li>
+    </ul>
+  </div>
+</div>
+<p class="callout">In a 395k chat, 10 tool calls read <em>4 million tokens</em> — before you even finish one feature.</p>
+</section>
+
+<!-- SLIDE 7: MODEL PLAYBOOK -->
+<section class="slide" aria-label="Model playbook">
+<aside class="notes" data-time="3 min"><ul><li><strong>Walk through the 3 buckets:</strong> Students should pick a model intentionally like picking a tool from a toolbox, not blindly clicking whatever has "max" in the name.</li><li>Point out the trap: <code>qwen4-max</code>, <code>glm-5.4</code>, <code>minimax-m4</code>, <code>kimi-k3</code>, and <code>grok-4.7</code> all share the tiny $4 / 5h cap. And <code>claude-haiku-5-5</code> jumps 5× in price once a chat passes 100k tokens!</li><li>Also note: <code>deepseek-v4.1-flash</code> and <code>longcat-2.5</code> require Global regions enabled in Console › Settings › Privacy; <code>mimo-v2.6-flash</code>, <code>hy4-flash</code>, and <code>glm-5.3</code> work with default US/EU settings.</li></ul></aside>
+<div class="eyebrow">Model playbook · pick the right tool</div>
+<h2>Match the model to the <em>job</em></h2>
+<div class="cols three">
+  <div class="panel top-good">
+    <h3>5-hour workhorses</h3>
+    <ul class="tight">
+      <li><code>mimo-v2.6-flash</code><br><span class="small muted">$13/5h · ~25h heavy</span></li>
+      <li><code>deepseek-v4.1-flash</code><br><span class="small muted">$21/5h · ~35h (needs Global)</span></li>
+      <li><code>hy4-flash</code><br><span class="small muted">$21/5h · ~50h heavy</span></li>
+      <li><code>glm-5.3-flash</code><br><span class="small muted">$13/5h · 40h+ normal</span></li>
+    </ul>
+  </div>
+  <div class="panel top">
+    <h3>Heavy thinking</h3>
+    <ul class="tight">
+      <li><code>glm-5.3</code><br><span class="small muted">$41/5h · 10× bigger cap</span></li>
+      <li><code>minimax-m3</code> / <code>hy4</code><br><span class="small muted">$13/5h · ~20h normal</span></li>
+      <li><code>mimo-v2.6-pro</code><br><span class="small muted">cheap cache · ~25h normal</span></li>
+    </ul>
+    <p class="small muted">Keep context under ~100k!</p>
+  </div>
+  <div class="panel top">
+    <h3>Free backup (0 Go)</h3>
+    <ul class="tight">
+      <li><code>opencode/deepseek-v4.1-flash-free</code></li>
+      <li><code>opencode/mimo-v2.6-flash-free</code></li>
+      <li><code>opencode/hy4-flash-free</code></li>
+      <li><code>opencode/big-pickle</code></li>
+    </ul>
+    <p class="small muted">Start a fresh chat first (some cap at 200k).</p>
+  </div>
+</div>
+<p class="callout">Avoid <code>qwen4-max</code>, <code>glm-5.4</code>, <code>minimax-m4</code>, and <code>kimi-k3</code> for long loops — save them for <em>one-shot</em> hard bugs in a fresh chat.</p>
+</section>
+
+<!-- SLIDE 8: HOW TO INSPECT IT YOURSELF -->
+<section class="slide" aria-label="How to inspect your own usage">
+<aside class="notes" data-time="3 min"><ul><li><strong>Core club expectation:</strong> You're learning to be real developers. When a tool stops working, you don't just raise your hand and say "it's broken" — you inspect the evidence first.</li><li>Show students where every piece of truth lives: the OpenCode token counter, <code>opencode auth list</code>, the OpenCode Console Go dashboard, and the two public APIs (<code>/v1/usage</code> and <code>/v1/models</code>).</li></ul></aside>
+<div class="eyebrow">Developer ownership · inspect the numbers</div>
+<h2>Don't guess — <em>check the data yourself</em></h2>
+<div class="cols">
+  <div class="panel top">
+    <h3>Inside OpenCode &amp; Console</h3>
+    <ul class="tight">
+      <li><strong>Context meter:</strong> Check your session's token count in the UI. Past <code>100k</code>? Time for a fresh chat.</li>
+      <li><strong>Usage bars:</strong> Open <code>opencode.ai/console</code> → <strong>Go</strong> to see live 5-hour, weekly, and monthly %.</li>
+      <li><strong>Exact error:</strong> Read the status code — <code>401</code> = signed out, <code>429</code> = quota limit + exact reset time.</li>
+    </ul>
+  </div>
+  <div class="panel top-good">
+    <h3>Terminal commands you can run</h3>
+    <p class="small muted">1. Check if you're actually logged in:</p>
+    <div class="cmd">opencode auth list</div>
+    <p class="small muted">2. See live models available on your machine:</p>
+    <div class="cmd">opencode models | grep free</div>
+    <p class="small muted">3. Check every Go model's real monthly cap &amp; price:</p>
+    <div class="cmd">curl -s https://opencode.ai/inference/go/v1/models</div>
+  </div>
+</div>
+<p class="callout">You can also check live remaining quota anytime via <code>https://opencode.ai/inference/go/v1/usage</code>.</p>
+</section>
+
+<!-- SLIDE 9: 4-STEP CHECKLIST -->
+<section class="slide" aria-label="4-step troubleshooting checklist">
+<aside class="notes" data-time="2 min"><ul><li><strong>Club rule:</strong> Before asking an advisor "why am I out of usage?", run through these 4 steps and bring your findings.</li><li>Emphasize step 4: hitting a 5-hour cap should never stop you from building for the rest of club — free models are always available in a fresh chat.</li></ul></aside>
+<div class="eyebrow">Troubleshooting protocol · check yourself first</div>
+<h2>Hit a limit? Run these <em>4 checks</em> first</h2>
+<ol class="steps">
+  <li><div><strong>Read the exact error message.</strong><small>Is it <code>401</code> (signed out) or <code>429 GoUsageLimitError</code> (shows 5-hour vs weekly vs monthly + reset time)?</small></div></li>
+  <li><div><strong>Check your model &amp; context size.</strong><small>Are you on a tiny <code>$4/5h</code> model (like <code>qwen4-max</code>) or inside a 200k+ old conversation?</small></div></li>
+  <li><div><strong>Check your usage windows.</strong><small>Look at <code>opencode.ai/console</code> → Go (or <code>/v1/usage</code>) so you know when the window resets.</small></div></li>
+  <li><div><strong>Switch to a free model in a fresh chat &amp; keep shipping.</strong><small>Pick <code>opencode/deepseek-v4.1-flash-free</code> or <code>opencode/mimo-v2.6-flash-free</code> so you never sit stuck.</small></div></li>
+</ol>
+</section>
+
+<!-- SLIDE 10: QUIZ -->
+<section class="slide" aria-label="Did it stick quiz">
+<aside class="notes" data-time="2 min"><ul><li><strong>Do:</strong> Read each question out loud, let the room vote, then click their answer. Green = right, red = wrong.</li><li>Answers: 1) $4.00 (20% of the monthly pool). 2) The 5-minute cache expired, causing a full cache write. 3) Start a fresh chat on a free model and note why you hit the cap.</li></ul></aside>
+<div class="eyebrow">Quick check · vote, then click</div>
+<h2>Did it stick?</h2>
+<div class="quiz live">
+  <div>
+    <div class="q">1. On Go Teams, a model has a $20/month allowance. What's your 5-hour limit?</div>
+    <div class="opts">
+      <button class="btn" data-ok="0">$20 — you can spend it all at once</button>
+      <button class="btn" data-ok="1">$4.00 — 20% of the monthly allowance</button>
+      <button class="btn" data-ok="0">unlimited requests</button>
+    </div>
+  </div>
+  <div>
+    <div class="q">2. Why did pausing 10 minutes in a 370k-token qwen4-max chat cost ~$0.69 on one turn?</div>
+    <div class="opts">
+      <button class="btn" data-ok="1">The 5-minute cache expired, triggering a full cache write</button>
+      <button class="btn" data-ok="0">OpenCode charged a late fee</button>
+      <button class="btn" data-ok="0">The output was 100 pages long</button>
+    </div>
+  </div>
+  <div>
+    <div class="q">3. You hit a 5-hour GoUsageLimitError halfway through club. Best first move?</div>
+    <div class="opts">
+      <button class="btn" data-ok="0">Close your laptop and wait 5 hours</button>
+      <button class="btn" data-ok="0">Keep retrying the same 395k chat until it works</button>
+      <button class="btn" data-ok="1">Start a fresh chat on a free model &amp; diagnose why you hit the cap</button>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- SLIDE 11: 5-MINUTE INVESTIGATION CHALLENGE -->
+<section class="slide" aria-label="5-minute investigation challenge">
+<aside class="notes" data-time="5 min"><ul><li><strong>Hands-on accountability lab (5 min):</strong> Have every student audit their own laptop before resuming game dev.</li><li>Walk around and ask pairs: "Which model did you pick, what's its 5-hour dollar cap, and how big is your current chat?"</li><li>Once they show their math to a neighbor, they start a fresh chat (with rules saved in <code>GAME.md</code>) and get back to building!</li></ul></aside>
+<div class="eyebrow">5-minute challenge · prove it yourself</div>
+<h2>Mission: <em>diagnose &amp; prove</em> a 5-hour setup</h2>
+<ol class="steps">
+  <li><div><strong>Audit your laptop:</strong> Open your longest OpenCode chat and write down its <strong>model</strong> and <strong>context size</strong>.</div></li>
+  <li><div><strong>Look up the real numbers:</strong> Check <code>opencode.ai/docs/go</code> or <code>/v1/models</code> for your model's monthly cap, <strong>5-hour cap (× 0.20)</strong>, and cache rates.</div></li>
+  <li><div><strong>Prove your pick to a neighbor:</strong> Choose a model that lasts <strong>5+ hours</strong> and explain <em>why</em> (big cap, cheap cache, or fresh session).</div></li>
+  <li><div><strong>Reset clean &amp; keep building:</strong> Update <code>GAME.md</code>, start a fresh chat on your proven model, and keep the 4-step checklist handy.</div></li>
+</ol>
+</section>
+
+</main></div>
+<div class="notes-panel" id="notes-panel"></div>
+
+<div class="nav">
+  <button id="prev" aria-label="Previous slide">←</button>
+  <span class="count" id="count"></span>
+  <button id="next" aria-label="Next slide">→</button>
+  <button id="notes-btn" title="Show teacher notes (N)">Notes</button>
+  <button id="notes-win" title="Open notes in a second window">Notes window</button>
+  <button id="full">Full screen</button>
+</div>
+
+<script>
+(() => {
+  const stage = document.getElementById('stage');
+  const slides = [...stage.querySelectorAll('.slide')];
+  const count = document.getElementById('count');
+  let i = 0;
+  const fromHash = () => {
+    const n = parseInt((location.hash.match(/^#s(\d+)$/) || [])[1], 10);
+    return Number.isFinite(n) && n >= 1 && n <= slides.length ? n - 1 : 0;
+  };
+  const show = n => {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('on', k === i));
+    count.textContent = `${i + 1} / ${slides.length}`;
+    try { history.replaceState(null, '', `#s${i + 1}`); } catch (e) {}
+    renderNotes();
+  };
+  let notesWin = null;
+  const notesHtml = () => {
+    const n = slides[i].querySelector('.notes');
+    const head = `Slide ${i + 1} of ${slides.length} · ${slides[i].getAttribute('aria-label')}${n?.dataset.time ? ' · ' + n.dataset.time : ''}`;
+    return `<h4>${head}</h4>${n ? n.innerHTML : '<p>No notes for this slide.</p>'}`;
+  };
+  const renderNotes = () => {
+    document.getElementById('notes-panel').innerHTML = notesHtml();
+    if (notesWin && !notesWin.closed) notesWin.document.getElementById('n').innerHTML = notesHtml();
+  };
+  document.getElementById('notes-btn').onclick = () => document.body.classList.toggle('show-notes');
+  document.getElementById('notes-win').onclick = () => {
+    notesWin = window.open('', 'deck-notes', 'width=720,height=820');
+    if (!notesWin) return;
+    notesWin.document.title = 'Teacher notes';
+    notesWin.document.body.innerHTML = '<style>body{font:22px/1.5 system-ui,sans-serif;margin:24px;background:#f5f2e8;color:#07090b}h4{font:600 16px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.08em}li{margin-bottom:10px}code{background:#e4dcc0;padding:1px 6px}</style><div id="n"></div>';
+    renderNotes();
+  };
+  const fit = () => {
+    const pad = document.fullscreenElement ? 0 : 32;
+    const s = Math.min((innerWidth - pad) / 1600, (innerHeight - pad) / 900);
+    stage.style.transform = `translate(-50%, -50%) scale(${s})`;
+  };
+  document.addEventListener('fullscreenchange', fit);
+  const typing = e => e.target.closest('input, textarea');
+  addEventListener('resize', fit);
+  addEventListener('keydown', e => {
+    if (typing(e) || e.target.closest('select')) return;
+    const onButton = e.target.closest('button, summary, a, select');
+    if (['ArrowRight', 'PageDown'].includes(e.key) || (!onButton && [' ', 'Enter'].includes(e.key))) { e.preventDefault(); show(i + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+    if (e.key.toLowerCase() === 'n') document.body.classList.toggle('show-notes');
+    if (e.key === 'Home') show(0);
+    if (e.key === 'End') show(slides.length - 1);
+  });
+  stage.addEventListener('click', e => {
+    if (e.target.closest('.live, a, details')) return;
+    const r = stage.getBoundingClientRect();
+    show(e.clientX < r.left + r.width / 3 ? i - 1 : i + 1);
+  });
+  document.getElementById('prev').onclick = () => show(i - 1);
+  document.getElementById('next').onclick = () => show(i + 1);
+  document.getElementById('full').onclick = () => {
+    (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch?.(() => {});
+  };
+  fit();
+  show(fromHash());
+})();
+
+// Interactive 5-hour budget burn simulator (live Go Teams rates per 1M tokens)
+(() => {
+  const MODELS = {
+    'qwen4-max':           { cap5h: 4.00,  cr: 0.075,  cw: 1.875, out: 4.50 },
+    'glm-5.3':             { cap5h: 41.00, cr: 0.26,   cw: 1.40,  out: 4.40 },
+    'glm-5.3-flash':       { cap5h: 13.00, cr: 0.03,   cw: 0.15,  out: 0.50 },
+    'mimo-v2.6-flash':     { cap5h: 13.00, cr: 0.0028, cw: 0.14,  out: 0.28 },
+    'deepseek-v4.1-flash': { cap5h: 21.00, cr: 0.003,  cw: 0.15,  out: 0.60 },
+  };
+  const TURNS = 91, BLOCK_HRS = 24 / 60, OUT_M = 0.043358, INC_CW_M = 0.070;
+  let model = 'qwen4-max';
+  let misses = 2;
+
+  const $ = id => document.getElementById(id);
+  const ctxSlider = $('sim-ctx');
+  const modelBtns = [...document.querySelectorAll('#sim-models .btn')];
+
+  function update() {
+    const m = MODELS[model];
+    const ctxK = +ctxSlider.value;
+    $('sim-ctx-val').textContent = `${ctxK}k tokens`;
+    const crM = (ctxK / 1000) * TURNS;
+    const cwM = (ctxK / 1000) * misses + INC_CW_M;
+    const costCR = crM * m.cr;
+    const costCW = cwM * m.cw;
+    const costOut = OUT_M * m.out;
+    const total = costCR + costCW + costOut;
+    const pct = (total / m.cap5h) * 100;
+    const hrs = (m.cap5h / total) * BLOCK_HRS;
+
+    $('sim-cap').textContent = `$${m.cap5h.toFixed(2)}`;
+    $('sim-cost').textContent = `$${total.toFixed(2)} (${Math.round(pct)}%)`;
+    $('sim-cr').textContent = `$${costCR.toFixed(2)}`;
+    $('sim-cw').textContent = `$${costCW.toFixed(2)}`;
+    $('sim-out').textContent = `$${costOut.toFixed(2)}`;
+
+    const bar = $('sim-bar');
+    bar.style.width = `${Math.min(100, Math.max(2, pct))}%`;
+    const panel = $('sim-out-panel');
+    const hrsEl = $('sim-hrs');
+    const verdict = $('sim-verdict');
+
+    panel.classList.remove('top', 'top-good', 'top-bad');
+    if (hrs >= 5) {
+      bar.style.background = 'var(--good)';
+      panel.classList.add('top-good');
+      hrsEl.style.color = 'var(--good)';
+      hrsEl.textContent = hrs >= 25 ? `${Math.round(hrs)}+ hrs` : `${hrs.toFixed(1)} hrs`;
+      verdict.textContent = 'Easily clears a full 5-hour session!';
+    } else if (hrs >= 2) {
+      bar.style.background = 'var(--gold)';
+      panel.classList.add('top');
+      hrsEl.style.color = 'var(--gold)';
+      hrsEl.textContent = `${hrs.toFixed(1)} hrs`;
+      verdict.textContent = 'Works for a 2-hour club night — compact or start fresh to go longer.';
+    } else {
+      bar.style.background = 'var(--bad)';
+      panel.classList.add('top-bad');
+      hrsEl.style.color = 'var(--bad)';
+      const mins = Math.max(1, Math.round(hrs * 60));
+      hrsEl.textContent = hrs < 1 ? `${mins} min` : `${hrs.toFixed(1)} hrs`;
+      verdict.textContent = 'Burns through the 5-hour cap fast! Shrink context or switch models.';
+    }
+  }
+
+  modelBtns.forEach(b => b.onclick = () => {
+    model = b.dataset.m;
+    modelBtns.forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    update();
+  });
+  ctxSlider.addEventListener('input', update);
+  $('sim-miss-0').onclick = () => { misses = 0; $('sim-miss-0').setAttribute('aria-pressed', 'true'); $('sim-miss-2').setAttribute('aria-pressed', 'false'); update(); };
+  $('sim-miss-2').onclick = () => { misses = 2; $('sim-miss-2').setAttribute('aria-pressed', 'true'); $('sim-miss-0').setAttribute('aria-pressed', 'false'); update(); };
+  $('sim-reset').onclick = () => {
+    model = 'qwen4-max';
+    misses = 2;
+    ctxSlider.value = 350;
+    modelBtns.forEach(x => x.setAttribute('aria-pressed', String(x.dataset.m === model)));
+    $('sim-miss-2').setAttribute('aria-pressed', 'true');
+    $('sim-miss-0').setAttribute('aria-pressed', 'false');
+    update();
+  };
+  update();
+})();
+
+document.querySelectorAll('.quiz .btn').forEach(b => b.onclick = () => b.classList.add(b.dataset.ok === '1' ? 'right' : 'wrong'));
+</script>
+</html>
