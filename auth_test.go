@@ -77,3 +77,17 @@ func TestAttendanceSignInRetainsSession(t *testing.T) {
 		t.Fatalf("unexpected sign-in redirect %q", location)
 	}
 }
+
+func TestExpiredCallbackOffersRecovery(t *testing.T) {
+	w := httptest.NewRecorder()
+	a := &auth{}
+	a.callback(w, httptest.NewRequest(http.MethodGet, "/auth/callback", nil))
+	if w.Code != http.StatusBadRequest {
+		t.Fatalf("expired callback status = %d", w.Code)
+	}
+	for _, want := range []string{"Choose another account", "Log out", "/auth/logout"} {
+		if !strings.Contains(w.Body.String(), want) {
+			t.Fatalf("callback recovery page missing %q", want)
+		}
+	}
+}

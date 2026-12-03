@@ -320,15 +320,16 @@ templ NotFound(fb string) {
 }
 
 
-templ AttendanceDenied(fb string) {
+templ AccountRecovery(fb, title, message, loginURL string) {
 	@layouts.Base(layouts.Nav{Title: "Attendance access - Cadott Programming Club", Facebook: fb}) {
 		<div class="mx-auto max-w-6xl px-4 py-12">
-			@pageTitle("You can’t manage attendance with this account", "Sign in with a club advisor account to manage the roster and attendance.")
+			@pageTitle(title, message)
 			<div class="flex flex-wrap gap-3">
-				@button.Button(button.Props{Href: "/auth/login"}) {
+				@button.Button(button.Props{Href: loginURL}) {
 					Choose another account
 				}
 				<form action="/auth/logout" method="post">
+					<input type="hidden" name="provider" value="1"/>
 					@button.Button(button.Props{Type: button.TypeSubmit, Variant: button.VariantOutline}) {
 						Log out
 					}

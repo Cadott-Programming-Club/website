@@ -131,7 +131,7 @@ func (a *auth) require(next http.Handler) http.Handler {
 			return
 		}
 		if !a.isAllowed(email) {
-			render(w, r, pages.AttendanceDenied(facebookURL), http.StatusForbidden)
+			render(w, r, pages.AccountRecovery(facebookURL, "You can’t manage attendance with this account", "Sign in with a club advisor account to manage the roster and attendance.", "/auth/login?next="+url.QueryEscape(r.URL.RequestURI())), http.StatusForbidden)
 			return
 		}
 		next.ServeHTTP(w, r)
@@ -166,16 +166,20 @@ func (a *auth) authorize(w http.ResponseWriter, r *http.Request, next, prompt st
 }
 
 func (a *auth) callback(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Referrer-Policy", "no-referrer")
+	recoverLogin := func(status int) {
+		render(w, r, pages.AccountRecovery(facebookURL, "Sign in again", "This sign-in attempt could not be completed. Choose your club advisor account to continue.", "/auth/login"), status)
+	}
 	c, err := r.Cookie(stateCookie)
 	if err != nil {
-		http.Error(w, "login expired, try again", http.StatusBadRequest)
+		recoverLogin(http.StatusBadRequest)
 		return
 	}
 	raw, _ := base64.RawURLEncoding.DecodeString(c.Value)
 	value, ok := a.unsign(string(raw))
 	parts := strings.SplitN(value, "|", 3)
 	if !ok || len(parts) != 3 || parts[0] != r.URL.Query().Get("state") {
-		http.Error(w, "login state mismatch, try again", http.StatusBadRequest)
+		recoverLogin(http.StatusBadRequest)
 		return
 	}
 	http.SetCookie(w, &http.Cookie{Name: stateCookie, Path: "/auth/", MaxAge: -1})
@@ -191,14 +195,14 @@ func (a *auth) callback(w http.ResponseWriter, r *http.Request) {
 	tok, err := a.oauth.Exchange(r.Context(), r.URL.Query().Get("code"), oauth2.VerifierOption(parts[1]))
 	if err != nil {
 		log.Printf("oauth exchange: %v", err)
-		http.Error(w, "login failed", http.StatusBadGateway)
+		recoverLogin(http.StatusBadGateway)
 		return
 	}
 	rawID, _ := tok.Extra("id_token").(string)
 	idTok, err := a.verifier.Verify(r.Context(), rawID)
 	if err != nil {
 		log.Printf("id token: %v", err)
-		http.Error(w, "login failed", http.StatusBadGateway)
+		recoverLogin(http.StatusBadGateway)
 		return
 	}
 	if parts[2] == "logout" {
@@ -211,7 +215,7 @@ func (a *auth) callback(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := idTok.Claims(&claims); err != nil || strings.TrimSpace(claims.Email) == "" {
 		log.Printf("login refused for %q", claims.Email)
-		http.Error(w, "Sign-in did not return an email address.", http.StatusForbidden)
+		recoverLogin(http.StatusForbidden)
 		return
 	}
 	exp := time.Now().Add(sessionLength)
@@ -241,7 +245,11 @@ func (a *auth) logout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if a.user(r) == "" {
-		http.Redirect(w, r, "/", http.StatusSeeOther)
+		destination := "/"
+		if r.PostFormValue("provider") == "1" {
+			destination = a.endSessionURL
+		}
+		http.Redirect(w, r, destination, http.StatusSeeOther)
 		return
 	}
 	a.authorize(w, r, "logout", "none")
