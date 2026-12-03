@@ -242,8 +242,14 @@ templ Lessons(fb string, ls []Lesson) {
 						@card.Card(card.Props{Class: "h-full transition-colors group-hover:ring-primary/60"}) {
 							@card.Header() {
 								<div class="mb-1 flex items-center gap-2">
-									@badge.Badge(badge.Props{Variant: badge.VariantSecondary}) {
-										{ l.Label() }
+									if l.Bonus {
+										@badge.Badge(badge.Props{Variant: badge.VariantDefault}) {
+											{ l.Label() }
+										}
+									} else {
+										@badge.Badge(badge.Props{Variant: badge.VariantSecondary}) {
+											{ l.Label() }
+										}
 									}
 									<span class="font-mono text-xs text-muted-foreground">{ l.When }</span>
 								</div>

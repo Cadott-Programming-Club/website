@@ -123,6 +123,9 @@ func routes(mux *http.ServeMux, contentDir string) {
 	mux.HandleFunc("GET /2026-27/{slug}/slides.html", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Add("Vary", "Sec-Fetch-Dest")
 		if r.URL.Query().Get("embed") == "1" && r.Header.Get("Sec-Fetch-Dest") != "document" {
+			if serveRepoSlide(w, r, r.PathValue("slug")) {
+				return
+			}
 			slides.ServeHTTP(w, r)
 			return
 		}
@@ -175,6 +178,28 @@ func contentFiles(dir string) http.Handler {
 		w.Header().Set("Cache-Control", "no-cache")
 		files.ServeHTTP(w, r)
 	})
+}
+
+func serveRepoSlide(w http.ResponseWriter, r *http.Request, slug string) bool {
+	if slug == "" || strings.ContainsAny(slug, `/\`) || strings.Contains(slug, "..") {
+		return false
+	}
+	name := "slides/" + slug + ".html"
+	if isDevelopment() {
+		if _, err := os.Stat(name); err == nil {
+			w.Header().Set("Cache-Control", "no-store")
+			http.ServeFile(w, r, name)
+			return true
+		}
+	}
+	data, err := embeddedSlides.ReadFile(name)
+	if err != nil {
+		return false
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-cache")
+	_, _ = w.Write(data)
+	return true
 }
 
 func setupScript(dir string) http.Handler {
