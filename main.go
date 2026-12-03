@@ -67,7 +67,7 @@ func main() {
 		fatal(err)
 	}
 	srv := &http.Server{
-		Handler:           logRequests(mux),
+		Handler:           logRequests(a.withAccount(mux)),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	go func() {
@@ -119,7 +119,15 @@ func routes(mux *http.ServeMux, contentDir string) {
 		}
 		http.NotFound(w, r)
 	})
-	mux.Handle("GET /2026-27/{slug}/slides.html", contentFiles(contentDir))
+	slides := contentFiles(contentDir)
+	mux.HandleFunc("GET /2026-27/{slug}/slides.html", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Add("Vary", "Sec-Fetch-Dest")
+		if r.URL.Query().Get("embed") == "1" && r.Header.Get("Sec-Fetch-Dest") != "document" {
+			slides.ServeHTTP(w, r)
+			return
+		}
+		http.Redirect(w, r, "./", http.StatusFound)
+	})
 	mux.Handle("GET /games/{slug}/play/", contentFiles(contentDir))
 	mux.Handle("GET /setup", setupScript(contentDir))
 	mux.HandleFunc("GET /robots.txt", func(w http.ResponseWriter, r *http.Request) {
@@ -130,15 +138,16 @@ func routes(mux *http.ServeMux, contentDir string) {
 
 func page(c templ.Component, status ...int) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if len(status) > 0 {
-			w.WriteHeader(status[0])
-		}
-		render(w, r, c)
+		render(w, r, c, status...)
 	})
 }
 
-func render(w http.ResponseWriter, r *http.Request, c templ.Component) {
+func render(w http.ResponseWriter, r *http.Request, c templ.Component, status ...int) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "private, no-store")
+	if len(status) > 0 {
+		w.WriteHeader(status[0])
+	}
 	if err := c.Render(r.Context(), w); err != nil {
 		log.Print(err)
 	}

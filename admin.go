@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"website/layouts"
 	"website/pages"
 	"website/store"
 )
@@ -46,7 +47,7 @@ func (ad *admin) routes(mux *http.ServeMux, a *auth) {
 }
 
 func (ad *admin) name(ctx context.Context) string {
-	email := currentUser(ctx)
+	email := layouts.Account(ctx)
 	if n := ad.advisors[email]; n != "" {
 		return n
 	}
@@ -107,7 +108,7 @@ func (ad *admin) leaderboard(w http.ResponseWriter, r *http.Request) {
 		ad.fail(w, err)
 		return
 	}
-	render(w, r, pages.Leaderboard(ad.name(r.Context()), d, nav))
+	render(w, r, pages.Leaderboard(d, nav))
 }
 
 func (ad *admin) home(w http.ResponseWriter, r *http.Request) {
@@ -126,22 +127,66 @@ func (ad *admin) home(w http.ResponseWriter, r *http.Request) {
 		ad.fail(w, err)
 		return
 	}
-	render(w, r, pages.AdminHome(ad.name(r.Context()), d, need, nav))
+	render(w, r, pages.AdminHome(d, need, nav))
 }
 
-func defaultTimes(day time.Time) (string, string) {
-	if day.Weekday() == time.Tuesday {
-		return "15:00", "17:30"
+func sessionTimes(date, session string) (string, string, error) {
+	day, err := time.Parse(time.DateOnly, date)
+	if err != nil {
+		return "", "", errors.New("choose a valid date")
 	}
-	return "15:30", "17:30"
+	switch session {
+	case "resource":
+		if day.Weekday() != time.Tuesday {
+			return "", "", errors.New("resource attendance is only available on Tuesdays")
+		}
+		return "15:00", "15:30", nil
+	case "after-school":
+		return "15:30", "17:30", nil
+	default:
+		return "", "", errors.New("choose an attendance session")
+	}
 }
 
 func (ad *admin) newMeeting(w http.ResponseWriter, r *http.Request) {
-	today := time.Now().In(ad.loc)
-	start, end := defaultTimes(today)
-	m := store.Meeting{Date: today.Format(time.DateOnly), StartTime: start, EndTime: end, TakenBy: ad.name(r.Context())}
-	if id, err := ad.store.MeetingByDate(r.Context(), m.Date); err == nil {
+	date := r.URL.Query().Get("date")
+	if date == "" {
+		date = time.Now().In(ad.loc).Format(time.DateOnly)
+	}
+	m := store.Meeting{Date: date, TakenBy: ad.name(r.Context())}
+	if _, err := time.Parse(time.DateOnly, date); err != nil {
+		http.Error(w, "Choose a valid date.", http.StatusBadRequest)
+		return
+	}
+	session := r.URL.Query().Get("session")
+	if session == "" {
+		meetings, err := ad.store.Meetings(r.Context(), store.YearOfDate(date))
+		if err != nil {
+			ad.fail(w, err)
+			return
+		}
+		var existing []store.Meeting
+		for _, meeting := range meetings {
+			if meeting.Date == date {
+				existing = append(existing, meeting)
+			}
+		}
+		render(w, r, pages.ChooseSession(m, existing))
+		return
+	}
+	start, end, err := sessionTimes(date, session)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	m.StartTime, m.EndTime = start, end
+	id, err := ad.store.MeetingBySlot(r.Context(), date, start, end)
+	if err == nil {
 		http.Redirect(w, r, fmt.Sprintf("/admin/meetings/%d", id), http.StatusSeeOther)
+		return
+	}
+	if !errors.Is(err, store.ErrNotFound) {
+		ad.fail(w, err)
 		return
 	}
 	ad.meetingForm(w, r, m, nil, "")
@@ -173,7 +218,7 @@ func (ad *admin) meetingForm(w http.ResponseWriter, r *http.Request, m store.Mee
 			others = append(others, s)
 		}
 	}
-	render(w, r, pages.MeetingForm(ad.name(r.Context()), m, roster, others, set, store.YearLabel(year), msg))
+	render(w, r, pages.MeetingForm(m, roster, others, set, store.YearLabel(year), msg))
 }
 
 func meetingFromForm(r *http.Request) (store.Meeting, []int64, []newStudent, error) {
@@ -238,6 +283,19 @@ func parseStudentLine(line string) (first, last string, grade int, err error) {
 func (ad *admin) saveMeeting(w http.ResponseWriter, r *http.Request, id int64) {
 	m, present, newKids, err := meetingFromForm(r)
 	m.ID = id
+	if session := r.FormValue("session"); err == nil && session != "" && session != "existing" && session != "custom" {
+		m.StartTime, m.EndTime, err = sessionTimes(m.Date, session)
+	}
+	if err == nil && (m.Day().Weekday() == time.Tuesday || m.Day().Weekday() == time.Thursday) && !m.Resource() && m.SessionLabel() != "After school" {
+		keep := false
+		if id != 0 {
+			old, _, readErr := ad.store.Meeting(r.Context(), id)
+			keep = readErr == nil && old.Date == m.Date && old.StartTime == m.StartTime && old.EndTime == m.EndTime
+		}
+		if !keep {
+			err = errors.New("choose a scheduled session for this date")
+		}
+	}
 	for _, ns := range newKids {
 		if err == nil && (ns.first == "" || ns.last == "") {
 			err = fmt.Errorf("new student %q needs a first and last name", strings.TrimSpace(ns.first+" "+ns.last))
@@ -260,7 +318,11 @@ func (ad *admin) saveMeeting(w http.ResponseWriter, r *http.Request, id int64) {
 		ad.meetingForm(w, r, m, present, err.Error())
 		return
 	}
-	http.Redirect(w, r, fmt.Sprintf("/admin/meetings/%d/email", id), http.StatusSeeOther)
+	destination := "/admin"
+	if m.Resource() {
+		destination = fmt.Sprintf("/admin/meetings/%d/email", id)
+	}
+	http.Redirect(w, r, destination+"?attendance=saved", http.StatusSeeOther)
 }
 
 func (ad *admin) createMeeting(w http.ResponseWriter, r *http.Request) { ad.saveMeeting(w, r, 0) }
@@ -306,7 +368,7 @@ func clock(hhmm string) string {
 func buildEmail(m store.Meeting, present []store.Student, signer string) pages.Email {
 	day := m.Day().Format("Monday, January 2, 2006")
 	var b strings.Builder
-	fmt.Fprintf(&b, "Programming Club attendance for %s, %s to %s PM.\n\n", day, clock(m.StartTime), clock(m.EndTime))
+	fmt.Fprintf(&b, "Programming Club resource attendance for %s, %s to %s PM.\n\n", day, clock(m.StartTime), clock(m.EndTime))
 	fmt.Fprintf(&b, "Present (%d):\n", len(present))
 	for _, s := range present {
 		if s.Grade > 0 {
@@ -318,7 +380,7 @@ func buildEmail(m store.Meeting, present []store.Student, signer string) pages.E
 	if signer != "" {
 		fmt.Fprintf(&b, "\n%s\n", signer)
 	}
-	return pages.Email{To: amberEmail, Subject: "Programming Club attendance - " + day, Body: b.String()}
+	return pages.Email{To: amberEmail, Subject: "Programming Club resource attendance - " + day, Body: b.String()}
 }
 
 func (ad *admin) email(w http.ResponseWriter, r *http.Request) {
@@ -329,6 +391,10 @@ func (ad *admin) email(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		ad.fail(w, err)
+		return
+	}
+	if !m.Resource() {
+		http.NotFound(w, r)
 		return
 	}
 	present, err := ad.store.PresentStudents(r.Context(), m.ID)
@@ -345,7 +411,7 @@ func (ad *admin) email(w http.ResponseWriter, r *http.Request) {
 		ad.fail(w, err)
 		return
 	}
-	render(w, r, pages.EmailPage(ad.name(r.Context()), m, buildEmail(m, present, signer), need, r.URL.Path))
+	render(w, r, pages.EmailPage(m, buildEmail(m, present, signer), need, r.URL.Path))
 }
 
 func sortStudents(sts []store.Student) {
@@ -392,7 +458,7 @@ func (ad *admin) students(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sortStudents(sts)
-	render(w, r, pages.StudentsAdmin(ad.name(r.Context()), sts, v))
+	render(w, r, pages.StudentsAdmin(sts, v))
 }
 
 func (ad *admin) addStudent(w http.ResponseWriter, r *http.Request) {
@@ -518,6 +584,7 @@ func importData(ctx context.Context, st *store.Store, in io.Reader) error {
 		present []int64
 	}
 	meetings := map[string]*pending{}
+	current := map[string]*pending{}
 	var order []string
 	ids := map[string]int64{}
 	sts, err := st.Students(ctx, 0)
@@ -544,10 +611,12 @@ func importData(ctx context.Context, st *store.Store, in io.Reader) error {
 			}
 			ids[strings.ToLower(rec[1]+" "+rec[2])] = id
 		case "meeting":
-			meetings[rec[1]] = &pending{m: store.Meeting{Date: rec[1], StartTime: rec[2], EndTime: rec[3], TakenBy: rec[4]}}
-			order = append(order, rec[1])
+			key := strings.Join(rec[1:4], "|")
+			meetings[key] = &pending{m: store.Meeting{Date: rec[1], StartTime: rec[2], EndTime: rec[3], TakenBy: rec[4]}}
+			order = append(order, key)
+			current[rec[1]] = meetings[key]
 		case "present":
-			p := meetings[rec[1]]
+			p := current[rec[1]]
 			id, ok := ids[strings.ToLower(rec[2]+" "+rec[3])]
 			if p == nil || !ok {
 				return fmt.Errorf("present row for unknown meeting or student: %v", rec)
@@ -557,8 +626,10 @@ func importData(ctx context.Context, st *store.Store, in io.Reader) error {
 	}
 	for _, date := range order {
 		p := meetings[date]
-		if existing, err := st.MeetingByDate(ctx, date); err == nil {
+		if existing, err := st.MeetingBySlot(ctx, p.m.Date, p.m.StartTime, p.m.EndTime); err == nil {
 			p.m.ID = existing
+		} else if !errors.Is(err, store.ErrNotFound) {
+			return err
 		}
 		if _, err := st.SaveMeeting(ctx, p.m, p.present); err != nil {
 			return fmt.Errorf("%s: %w", date, err)

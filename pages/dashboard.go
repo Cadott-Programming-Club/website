@@ -1,6 +1,7 @@
 package pages
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 
@@ -90,13 +91,7 @@ func (d Dashboard) Latest() (store.Meeting, bool) {
 func BuildDashboard(students []store.Student, meetings []store.Meeting, pairs []store.Pair) Dashboard {
 	ms := slices.Clone(meetings)
 	slices.SortFunc(ms, func(a, b store.Meeting) int {
-		if a.Date < b.Date {
-			return -1
-		}
-		if a.Date > b.Date {
-			return 1
-		}
-		return 0
+		return cmp.Or(cmp.Compare(a.Date, b.Date), cmp.Compare(a.StartTime, b.StartTime), cmp.Compare(a.EndTime, b.EndTime))
 	})
 	col := map[int64]int{}
 	for i, m := range ms {

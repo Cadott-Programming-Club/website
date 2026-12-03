@@ -1,11 +1,24 @@
 package layouts
 
 import (
+	"context"
+
 	"website/components"
 	"website/components/button"
 	"website/components/icon"
 	"website/components/separator"
 )
+
+type accountKey struct{}
+
+func WithAccount(ctx context.Context, email string) context.Context {
+	return context.WithValue(ctx, accountKey{}, email)
+}
+
+func Account(ctx context.Context) string {
+	email, _ := ctx.Value(accountKey{}).(string)
+	return email
+}
 
 type Nav struct {
 	Title       string
@@ -44,6 +57,16 @@ templ header(n Nav) {
 				@button.Button(button.Props{Variant: button.VariantGhost, Href: n.Facebook, Target: "_blank", Class: "text-[15px]"}) {
 					@icon.ExternalLink(icon.Props{Size: 14})
 					Facebook
+				}
+				if email := Account(ctx); email != "" {
+					<div class="flex min-w-0 items-center gap-2 px-2">
+						<span class="break-all text-sm text-muted-foreground"><span class="sr-only">Signed in as </span>{ email }</span>
+						<form method="post" action="/auth/logout">
+							@button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeSm, Type: button.TypeSubmit}) {
+								Log out
+							}
+						</form>
+					</div>
 				}
 			</nav>
 		</div>
@@ -110,7 +133,11 @@ templ Frame(n Nav, bar FrameBar, src string) {
 		</head>
 		<body class="flex h-svh flex-col overflow-hidden bg-background font-sans text-foreground antialiased">
 			@header(n)
-			<iframe src={ src } title={ n.Title } allow="fullscreen; autoplay" allowfullscreen class="w-full flex-1 border-0 bg-black" onload="this.focus()"></iframe>
+			if bar.FullHref == "" {
+				<iframe id="lesson-deck" data-src={ src } title={ n.Title } allow="fullscreen; autoplay" allowfullscreen class="w-full flex-1 border-0 bg-black" onload="this.focus()"></iframe>
+			} else {
+				<iframe src={ src } title={ n.Title } allow="fullscreen; autoplay" allowfullscreen class="w-full flex-1 border-0 bg-black" onload="this.focus()"></iframe>
+			}
 			@separator.Separator()
 			<div class="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-2 gap-y-1 px-4 py-1.5 text-sm">
 				<a href={ templ.SafeURL(bar.CrumbHref) } class="text-primary hover:underline">{ bar.Crumb }</a>
@@ -132,9 +159,36 @@ templ Frame(n Nav, bar FrameBar, src string) {
 						@icon.ArrowRight(icon.Props{Size: 14})
 					}
 				}
-				@button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeSm, Href: bar.FullHref, Target: "_blank"}) {
-					@icon.Maximize(icon.Props{Size: 14})
-					Full screen
+				if bar.FullHref == "" {
+					@button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeSm, Attributes: templ.Attributes{"id": "lesson-fullscreen"}}) {
+						@icon.Maximize(icon.Props{Size: 14})
+						<span>Full screen</span>
+					}
+					<script>
+						const deck = document.getElementById("lesson-deck");
+						const toggle = document.getElementById("lesson-fullscreen");
+						const changeSize = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+						function updateLabel() {
+							const label = document.fullscreenElement ? "Exit full screen" : "Full screen";
+							toggle.querySelector("span").textContent = label;
+							const innerToggle = deck.contentDocument?.getElementById("full");
+							if (innerToggle) {
+								innerToggle.onclick = changeSize;
+								innerToggle.hidden = !document.fullscreenEnabled;
+								innerToggle.textContent = label;
+							}
+						}
+						toggle.hidden = !document.fullscreenEnabled;
+						toggle.onclick = changeSize;
+						deck.addEventListener("load", updateLabel);
+						document.addEventListener("fullscreenchange", updateLabel);
+						deck.src = deck.dataset.src + (/^#s[0-9]+$/.test(location.hash) ? location.hash : "");
+					</script>
+				} else {
+					@button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeSm, Href: bar.FullHref, Target: "_blank"}) {
+						@icon.Maximize(icon.Props{Size: 14})
+						Full screen
+					}
 				}
 			</div>
 		</body>

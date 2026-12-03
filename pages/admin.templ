@@ -2,13 +2,14 @@ package pages
 
 import (
 	"fmt"
+	"time"
 	"website/components/button"
 	"website/components/icon"
 	"website/layouts"
 	"website/store"
 )
 
-templ adminShell(user, active string) {
+templ adminShell(active string) {
 	@layouts.Base(layouts.Nav{Title: "Attendance - Cadott Programming Club", Facebook: "https://www.facebook.com/profile.php?id=61580536562505"}) {
 		<script src="/assets/js/htmx.min.js" defer></script>
 		<script src="/assets/js/admin.js" defer></script>
@@ -17,13 +18,6 @@ templ adminShell(user, active string) {
 				@adminTab("/admin", "Attendance", active == "meetings")
 				@adminTab("/admin/leaderboard", "Leaderboard", active == "leaders")
 				@adminTab("/admin/students", "Students", active == "students")
-				<span class="flex-1"></span>
-				<span class="hidden text-sm text-muted-foreground sm:inline">{ user }</span>
-				<form method="post" action="/auth/logout">
-					@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeSm, Type: button.TypeSubmit}) {
-						Log out
-					}
-				</form>
 			</div>
 		</div>
 		<div class="mx-auto max-w-6xl px-4 py-8">
@@ -61,20 +55,20 @@ templ yearLink(href, label string, on bool) {
 	>{ label }</a>
 }
 
-templ AdminHome(user string, d Dashboard, need []store.Student, nav YearNav) {
-	@adminShell(user, "meetings") {
+templ AdminHome(d Dashboard, need []store.Student, nav YearNav) {
+	@adminShell("meetings") {
 		@classroomReminder(need, "/admin")
 		<div class="mb-6 flex flex-wrap items-end gap-x-4 gap-y-3">
 			<div class="mr-auto">
 				<h1 class="text-xl font-bold">Attendance</h1>
 				if m, ok := d.Latest(); ok {
 					<p class="text-sm text-muted-foreground">
-						{ m.Day().Format("Monday, Jan 2") }: <span class="font-semibold text-foreground">{ fmt.Sprint(m.Present) } here</span> of { fmt.Sprint(d.Roster) }. { fmt.Sprintf("%d meetings in %s.", len(d.Meetings), nav.Label()) }
+						{ m.Day().Format("Monday, Jan 2") } · { m.SessionLabel() }: <span class="font-semibold text-foreground">{ fmt.Sprint(m.Present) } here</span> of { fmt.Sprint(d.Roster) }. { fmt.Sprintf("%d meetings in %s.", len(d.Meetings), nav.Label()) }
 					</p>
 				}
 			</div>
 			@YearFilter(nav)
-			if m, ok := d.Latest(); ok {
+			if m, ok := d.Latest(); ok && m.Resource() {
 				@button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeSm, Href: fmt.Sprintf("/admin/meetings/%d/email", m.ID)}) {
 					@icon.Mail(icon.Props{Size: 14})
 					Email Amber
@@ -112,9 +106,10 @@ templ AdminHome(user string, d Dashboard, need []store.Student, nav YearNav) {
 							}
 							for i, m := range d.Recent() {
 								<th class={ "w-11 min-w-11 px-0.5 py-1.5 text-center font-normal", templ.KV("bg-primary/10 text-foreground", i == len(d.Recent())-1) }>
-									<a href={ templ.SafeURL(fmt.Sprintf("/admin/meetings/%d", m.ID)) } class="block leading-tight hover:text-primary" title={ "Edit " + m.Day().Format("Monday, January 2") }>
+									<a href={ templ.SafeURL(fmt.Sprintf("/admin/meetings/%d", m.ID)) } class="block leading-tight hover:text-primary" title={ "Edit " + m.SessionLabel() + " · " + timeRange(m) + " · " + m.Day().Format("Monday, January 2") }>
 										<span class="block text-[10px]">{ m.Day().Format("Mon") }</span>
 										<span class="block tabular-nums">{ m.Day().Format("1/2") }</span>
+										<span class="block px-1 text-[10px] whitespace-nowrap">{ m.SessionLabel() }</span>
 									</a>
 								</th>
 							}
@@ -180,8 +175,8 @@ templ AdminHome(user string, d Dashboard, need []store.Student, nav YearNav) {
 	}
 }
 
-templ Leaderboard(user string, d Dashboard, nav YearNav) {
-	@adminShell(user, "leaders") {
+templ Leaderboard(d Dashboard, nav YearNav) {
+	@adminShell("leaders") {
 		{{ leaders := d.Leaders() }}
 		<div class="mb-8 flex flex-wrap items-end justify-between gap-3">
 			<div>
@@ -285,9 +280,34 @@ func clock12(hhmm string) string {
 	return fmt.Sprintf("%d:%02d", h, mm)
 }
 
-templ MeetingForm(user string, m store.Meeting, sts, others []store.Student, present map[int64]bool, year, msg string) {
-	@adminShell(user, "meetings") {
-		<form id="attendance" method="post" action={ templ.SafeURL(formAction(m)) } class="space-y-6">
+templ ChooseSession(day store.Meeting, existing []store.Meeting) {
+	@adminShell("meetings") {
+		<h1 class="mb-4 text-3xl font-bold">Take attendance</h1>
+		<form action="/admin/meetings/new" method="get" class="mb-6 flex flex-wrap items-end gap-3">
+			@field("Meeting date") {
+				<input type="date" name="date" value={ day.Date } required class={ inputClass }/>
+			}
+			@button.Button(button.Props{Type: button.TypeSubmit, Variant: button.VariantOutline}) { Show sessions }
+		</form>
+		<h2 class="mb-3 text-lg font-semibold">{ day.Day().Format("Monday, January 2") }</h2>
+		<div class="flex flex-wrap gap-3">
+			if day.Day().Weekday() == time.Tuesday {
+				@button.Button(button.Props{Href: "/admin/meetings/new?date=" + day.Date + "&session=resource"}) { Resource · 3:00–3:30 PM }
+			}
+			@button.Button(button.Props{Href: "/admin/meetings/new?date=" + day.Date + "&session=after-school"}) { After school · 3:30–5:30 PM }
+		</div>
+		if len(existing) > 0 {
+			<h2 class="mt-6 mb-2 font-semibold">Saved attendance</h2>
+			for _, m := range existing {
+				<a class="block py-1 text-primary underline" href={ templ.SafeURL(fmt.Sprintf("/admin/meetings/%d", m.ID)) }>{ fmt.Sprintf("Edit %s · %s PM · %d present", m.SessionLabel(), timeRange(m), m.Present) }</a>
+			}
+		}
+	}
+}
+
+templ MeetingForm(m store.Meeting, sts, others []store.Student, present map[int64]bool, year, msg string) {
+	@adminShell("meetings") {
+		<form id="attendance" data-draft={ fmt.Sprintf("%d:%s:%s:%s", m.ID, m.Date, m.StartTime, m.EndTime) } method="post" action={ templ.SafeURL(formAction(m)) } class="space-y-6">
 			<div class="flex flex-wrap items-end gap-4">
 				<h1 class="mr-auto text-3xl font-bold">
 					if m.ID == 0 {
@@ -305,12 +325,22 @@ templ MeetingForm(user string, m store.Meeting, sts, others []store.Student, pre
 				@field("Date") {
 					<input type="date" name="date" value={ m.Date } required class={ inputClass }/>
 				}
-				@field("Start") {
-					<input type="time" name="start" value={ m.StartTime } required class={ inputClass }/>
+				@field("Session") {
+					<select name="session" class={ inputClass }>
+						if m.ID != 0 && !m.Resource() && m.SessionLabel() != "After school" {
+							<option value="existing" selected>{ m.SessionLabel() + " · " + timeRange(m) + " PM" }</option>
+						}
+						<option value="resource" disabled?={ m.Day().Weekday() != time.Tuesday } selected?={ m.Resource() }>Resource · 3:00–3:30 PM</option>
+						<option value="after-school" selected?={ m.SessionLabel() == "After school" }>After school · 3:30–5:30 PM</option>
+						if m.Day().Weekday() != time.Tuesday && m.Day().Weekday() != time.Thursday {
+							<option value="custom">Custom times</option>
+						}
+					</select>
 				}
-				@field("End") {
-					<input type="time" name="end" value={ m.EndTime } required class={ inputClass }/>
-				}
+				<div data-times hidden>
+					@field("Start") { <input type="time" name="start" value={ m.StartTime } required class={ inputClass }/> }
+					@field("End") { <input type="time" name="end" value={ m.EndTime } required class={ inputClass }/> }
+				</div>
 				@field("Taken by") {
 					<input type="text" name="taken_by" value={ m.TakenBy } class={ inputClass }/>
 				}
@@ -354,13 +384,16 @@ templ MeetingForm(user string, m store.Meeting, sts, others []store.Student, pre
 			</div>
 			<div class="flex flex-wrap gap-3">
 				@button.Button(button.Props{Size: button.SizeLg, Type: button.TypeSubmit}) {
-					Save and craft email
+					Save attendance
 				}
 				@button.Button(button.Props{Size: button.SizeLg, Variant: button.VariantGhost, Href: "/admin"}) {
 					Cancel
 				}
 			</div>
 		</form>
+		if m.ID != 0 && m.Resource() {
+			@button.Button(button.Props{Variant: button.VariantOutline, Href: fmt.Sprintf("/admin/meetings/%d/email", m.ID)}) { Email Amber }
+		}
 		if m.ID != 0 {
 			<form method="post" action={ templ.SafeURL(fmt.Sprintf("/admin/meetings/%d/delete", m.ID)) } data-confirm="Delete this meeting and its attendance?" class="mt-10">
 				@button.Button(button.Props{Variant: button.VariantDestructive, Size: button.SizeSm, Type: button.TypeSubmit}) {
@@ -406,8 +439,8 @@ templ field(label string) {
 	</label>
 }
 
-templ EmailPage(user string, m store.Meeting, e Email, need []store.Student, back string) {
-	@adminShell(user, "meetings") {
+templ EmailPage(m store.Meeting, e Email, need []store.Student, back string) {
+	@adminShell("meetings") {
 		@classroomReminder(need, back)
 		<div class="mb-6 flex flex-wrap items-center gap-3">
 			<h1 class="mr-auto text-3xl font-bold">Email for Amber</h1>
@@ -441,8 +474,8 @@ templ copyField(id, label, value string, multi bool) {
 	</div>
 }
 
-templ StudentsAdmin(user string, sts []store.Student, v StudentView) {
-	@adminShell(user, "students") {
+templ StudentsAdmin(sts []store.Student, v StudentView) {
+	@adminShell("students") {
 		<div class="mb-5 flex max-w-4xl flex-wrap items-end justify-between gap-3">
 			<div>
 				<h1 class="text-3xl font-bold">Students</h1>

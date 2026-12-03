@@ -71,3 +71,28 @@ func TestRosters(t *testing.T) {
 		t.Errorf("years = %v", years)
 	}
 }
+
+func TestTuesdaySessions(t *testing.T) {
+	ctx := context.Background()
+	st, err := Open(ctx, filepath.Join(t.TempDir(), "club.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	resource := Meeting{Date: "2026-11-17", StartTime: "15:00", EndTime: "15:30"}
+	after := Meeting{Date: resource.Date, StartTime: "15:30", EndTime: "17:30"}
+	resourceID, err := st.SaveMeeting(ctx, resource, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	afterID, err := st.SaveMeeting(ctx, after, nil)
+	if err != nil || resourceID == afterID {
+		t.Fatalf("resource %d, after school %d, error %v", resourceID, afterID, err)
+	}
+	if _, err := st.SaveMeeting(ctx, after, nil); err == nil {
+		t.Fatal("duplicate after-school session accepted")
+	}
+	if !resource.Resource() || after.Resource() {
+		t.Fatal("only Tuesday resource attendance should qualify for an email")
+	}
+}

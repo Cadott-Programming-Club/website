@@ -10,15 +10,15 @@ import (
 )
 
 func TestBuildEmail(t *testing.T) {
-	m := store.Meeting{Date: "2026-11-10", StartTime: "15:00", EndTime: "17:30"}
+	m := store.Meeting{Date: "2026-11-10", StartTime: "15:00", EndTime: "15:30"}
 	e := buildEmail(m, []store.Student{{FirstName: "Ada", LastName: "Lovelace", Grade: 7}, {FirstName: "Alan", LastName: "Turing"}}, "Grace Hopper")
 	if e.To != "boonea@cadott.k12.wi.us" {
 		t.Errorf("to = %q", e.To)
 	}
-	if e.Subject != "Programming Club attendance - Tuesday, November 10, 2026" {
+	if e.Subject != "Programming Club resource attendance - Tuesday, November 10, 2026" {
 		t.Errorf("subject = %q", e.Subject)
 	}
-	want := "Programming Club attendance for Tuesday, November 10, 2026, 3:00 to 5:30 PM.\n\nPresent (2):\nAda Lovelace, grade 7\nAlan Turing\n\nGrace Hopper\n"
+	want := "Programming Club resource attendance for Tuesday, November 10, 2026, 3:00 to 3:30 PM.\n\nPresent (2):\nAda Lovelace, grade 7\nAlan Turing\n\nGrace Hopper\n"
 	if e.Body != want {
 		t.Errorf("body =\n%s\nwant\n%s", e.Body, want)
 	}

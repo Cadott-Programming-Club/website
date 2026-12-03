@@ -11,6 +11,24 @@ import (
 	_ "modernc.org/sqlite"
 )
 
+const meetingSchema = `CREATE TABLE IF NOT EXISTS meetings (
+	id INTEGER PRIMARY KEY,
+	date TEXT NOT NULL,
+	start_time TEXT NOT NULL,
+	end_time TEXT NOT NULL,
+	taken_by TEXT NOT NULL DEFAULT '',
+	notes TEXT NOT NULL DEFAULT '',
+	created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	UNIQUE(date, start_time, end_time)
+);
+`
+
+const attendanceSchema = `CREATE TABLE IF NOT EXISTS attendance (
+	meeting_id INTEGER NOT NULL REFERENCES meetings(id) ON DELETE CASCADE,
+	student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+	PRIMARY KEY (meeting_id, student_id)
+);`
+
 const schema = `
 CREATE TABLE IF NOT EXISTS students (
 	id INTEGER PRIMARY KEY,
@@ -21,27 +39,14 @@ CREATE TABLE IF NOT EXISTS students (
 	created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
 	UNIQUE(first_name, last_name)
 );
-CREATE TABLE IF NOT EXISTS meetings (
-	id INTEGER PRIMARY KEY,
-	date TEXT NOT NULL UNIQUE,
-	start_time TEXT NOT NULL,
-	end_time TEXT NOT NULL,
-	taken_by TEXT NOT NULL DEFAULT '',
-	notes TEXT NOT NULL DEFAULT '',
-	created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
+` + meetingSchema + `
 CREATE TABLE IF NOT EXISTS rosters (
 	student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
 	year INTEGER NOT NULL,
 	grade INTEGER,
 	PRIMARY KEY (student_id, year)
 );
-CREATE TABLE IF NOT EXISTS attendance (
-	meeting_id INTEGER NOT NULL REFERENCES meetings(id) ON DELETE CASCADE,
-	student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
-	PRIMARY KEY (meeting_id, student_id)
-);
-`
+` + attendanceSchema
 
 type Store struct{ db *sql.DB }
 
@@ -106,6 +111,23 @@ func (m Meeting) Day() time.Time {
 	return t
 }
 
+func (m Meeting) Resource() bool {
+	return m.Day().Weekday() == time.Tuesday && m.StartTime == "15:00" && m.EndTime == "15:30"
+}
+
+func (m Meeting) SessionLabel() string {
+	switch {
+	case m.Resource():
+		return "Resource"
+	case m.StartTime == "15:30" && m.EndTime == "17:30":
+		return "After school"
+	case m.Day().Weekday() == time.Tuesday && m.StartTime == "15:00" && m.EndTime == "17:30":
+		return "Combined"
+	default:
+		return "Meeting"
+	}
+}
+
 type StudentReport struct {
 	Student
 	Attended int
@@ -131,6 +153,10 @@ func Open(ctx context.Context, path string) (*Store, error) {
 	if _, err := db.ExecContext(ctx, schema); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("migrate: %w", err)
+	}
+	if err := migrateMeetingSlots(ctx, db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("migrate meeting slots: %w", err)
 	}
 	var hasClassroom int
 	if err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM pragma_table_info('students') WHERE name = 'in_classroom'`).Scan(&hasClassroom); err != nil {
@@ -160,6 +186,35 @@ func Open(ctx context.Context, path string) (*Store, error) {
 		}
 	}
 	return &Store{db: db}, nil
+}
+
+func migrateMeetingSlots(ctx context.Context, db *sql.DB) error {
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	var old bool
+	err = tx.QueryRowContext(ctx, `SELECT EXISTS (
+		SELECT 1 FROM pragma_index_list('meetings') idx WHERE idx."unique" = 1
+		AND (SELECT group_concat(name) FROM pragma_index_info(idx.name)) = 'date'
+	)`).Scan(&old)
+	if err != nil || !old {
+		return err
+	}
+	_, err = tx.ExecContext(ctx, `
+		ALTER TABLE attendance RENAME TO attendance_before_slots;
+		ALTER TABLE meetings RENAME TO meetings_before_slots;
+	`+meetingSchema+attendanceSchema+`
+		INSERT INTO meetings (id, date, start_time, end_time, taken_by, notes, created_at)
+		SELECT id, date, start_time, end_time, taken_by, notes, created_at FROM meetings_before_slots;
+		INSERT INTO attendance (meeting_id, student_id) SELECT meeting_id, student_id FROM attendance_before_slots;
+		DROP TABLE attendance_before_slots;
+		DROP TABLE meetings_before_slots;`)
+	if err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 func (s *Store) Close() error { return s.db.Close() }
@@ -343,7 +398,7 @@ func (s *Store) Meetings(ctx context.Context, year int) ([]Meeting, error) {
 		SELECT m.id, m.date, m.start_time, m.end_time, m.taken_by, m.notes, COUNT(a.student_id)
 		FROM meetings m LEFT JOIN attendance a ON a.meeting_id = m.id
 		WHERE m.date BETWEEN ? AND ?
-		GROUP BY m.id ORDER BY m.date DESC`, from, to)
+		GROUP BY m.id ORDER BY m.date DESC, m.start_time DESC, m.end_time DESC`, from, to)
 	if err != nil {
 		return nil, err
 	}
@@ -386,9 +441,9 @@ func (s *Store) Meeting(ctx context.Context, id int64) (Meeting, []int64, error)
 	return m, present, rows.Err()
 }
 
-func (s *Store) MeetingByDate(ctx context.Context, date string) (int64, error) {
+func (s *Store) MeetingBySlot(ctx context.Context, date, start, end string) (int64, error) {
 	var id int64
-	err := s.db.QueryRowContext(ctx, `SELECT id FROM meetings WHERE date = ?`, date).Scan(&id)
+	err := s.db.QueryRowContext(ctx, `SELECT id FROM meetings WHERE date = ? AND start_time = ? AND end_time = ?`, date, start, end).Scan(&id)
 	if errors.Is(err, sql.ErrNoRows) {
 		return 0, ErrNotFound
 	}
@@ -431,7 +486,7 @@ func (s *Store) SaveMeeting(ctx context.Context, m Meeting, present []int64) (in
 	}
 	if err != nil {
 		if strings.Contains(err.Error(), "UNIQUE") {
-			return 0, fmt.Errorf("there is already a meeting on %s", m.Date)
+			return 0, fmt.Errorf("there is already attendance for %s from %s to %s", m.Date, m.StartTime, m.EndTime)
 		}
 		return 0, err
 	}

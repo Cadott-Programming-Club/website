@@ -38,12 +38,26 @@ document.addEventListener("click", (event) => {
 (() => {
 	const form = document.getElementById("attendance");
 	if (!form) {
-		if (/\/admin\/meetings\/\d+\/email/.test(location.pathname)) {
-			try { Object.keys(localStorage).filter((k) => k.startsWith("cpc-draft:")).forEach((k) => localStorage.removeItem(k)); } catch {}
+		if (new URLSearchParams(location.search).get("attendance") === "saved") {
+			try {
+				const key = sessionStorage.getItem("cpc-submitted-draft");
+				if (key) localStorage.removeItem(key);
+				sessionStorage.removeItem("cpc-submitted-draft");
+			} catch {}
 		}
 		return;
 	}
-	const key = "cpc-draft:" + form.getAttribute("action");
+	const key = "cpc-draft:" + form.dataset.draft;
+	form.addEventListener("submit", () => {
+		try { sessionStorage.setItem("cpc-submitted-draft", key); } catch {}
+	});
+	const updateSession = () => {
+		const select = form.elements.session;
+		const day = new Date(form.elements.date.value + "T12:00:00").getDay();
+		select.querySelector('[value="resource"]').disabled = day !== 2;
+		if (day !== 2 && select.value === "resource") select.value = "after-school";
+		form.querySelector("[data-times]").hidden = select.value !== "custom";
+	};
 	const store = {
 		get() { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } },
 		set(v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch {} },
@@ -81,6 +95,8 @@ document.addEventListener("click", (event) => {
 		const count = form.querySelectorAll("[data-present]:checked").length;
 		document.querySelectorAll("[data-count]").forEach((el) => (el.textContent = count));
 	}
+	updateSession();
+	form.addEventListener("change", updateSession);
 	form.addEventListener("input", save);
 	form.addEventListener("change", save);
 	form.addEventListener("click", (e) => { if (e.target.closest("[data-new-add]")) setTimeout(save); });

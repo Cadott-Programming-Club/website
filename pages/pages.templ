@@ -77,7 +77,7 @@ templ Home(fb string) {
 						<div class="text-primary">
 							@icon.Calendar(icon.Props{Size: 22})
 						</div>
-						<p>Tuesdays 3:00 to 5:30 and Thursdays 3:30 to 5:30 at the school during the fall session. Winter times are coming in January.</p>
+						<p>Tuesday resource runs from 3:00 to 3:30 PM. After-school club meets Tuesdays and Thursdays from 3:30 to 5:30 PM at the school during the fall session. Winter times are coming in January.</p>
 					}
 				}
 			</section>
@@ -260,11 +260,11 @@ templ Lessons(fb string, ls []Lesson) {
 }
 
 templ LessonPage(fb string, l Lesson, prev, next *Lesson) {
-	@layouts.Frame(layouts.Nav{Title: l.Label() + ": " + l.Title, Facebook: fb}, lessonBar(l, prev, next), l.SlidesURL())
+	@layouts.Frame(layouts.Nav{Title: l.Label() + ": " + l.Title, Facebook: fb}, lessonBar(l, prev, next), l.SlidesURL() + "?embed=1")
 }
 
 func lessonBar(l Lesson, prev, next *Lesson) layouts.FrameBar {
-	b := layouts.FrameBar{Crumb: "2026-27 Lessons", CrumbHref: "/2026-27/", Label: l.Label() + " · " + l.When, FullHref: l.SlidesURL(), Hint: "arrow keys change slides"}
+	b := layouts.FrameBar{Crumb: "2026-27 Lessons", CrumbHref: "/2026-27/", Label: l.Label() + " · " + l.When, Hint: "arrow keys change slides"}
 	if prev != nil {
 		b.PrevHref, b.PrevLabel = prev.URL(), prev.Label()
 	}
@@ -317,4 +317,39 @@ templ NotFound(fb string) {
 			</div>
 		</div>
 	}
+}
+
+
+templ AttendanceDenied(fb string) {
+	@layouts.Base(layouts.Nav{Title: "Attendance access - Cadott Programming Club", Facebook: fb}) {
+		<div class="mx-auto max-w-6xl px-4 py-12">
+			@pageTitle("You can’t manage attendance with this account", "Sign in with a club advisor account to manage the roster and attendance.")
+			<div class="flex flex-wrap gap-3">
+				@button.Button(button.Props{Href: "/auth/login"}) {
+					Choose another account
+				}
+				<form action="/auth/logout" method="post">
+					@button.Button(button.Props{Type: button.TypeSubmit, Variant: button.VariantOutline}) {
+						Log out
+					}
+				</form>
+			</div>
+		</div>
+	}
+}
+
+
+templ ProviderLogout(endpoint, returnURL, hint string) {
+	<!DOCTYPE html>
+	<html lang="en">
+		<head><meta charset="utf-8"/><title>Log out · Cadott Programming Club</title></head>
+		<body>
+			<form id="provider-logout" method="post" action={ templ.SafeURL(endpoint) }>
+				<input type="hidden" name="id_token_hint" value={ hint }/>
+				<input type="hidden" name="post_logout_redirect_uri" value={ returnURL }/>
+				<button type="submit">Finish logging out</button>
+			</form>
+			<script>document.getElementById("provider-logout").submit();</script>
+		</body>
+	</html>
 }

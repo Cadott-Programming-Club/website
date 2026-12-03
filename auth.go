@@ -10,31 +10,35 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
+
+	"website/layouts"
+	"website/pages"
 
 	"github.com/coreos/go-oidc/v3/oidc"
 	"golang.org/x/oauth2"
 )
 
 const (
-	sessionCookie = "cpc_session"
-	stateCookie   = "cpc_oauth"
-	sessionLength = 30 * 24 * time.Hour
+	sessionCookie    = "cpc_session"
+	stateCookie      = "cpc_oauth"
+	logoutHintCookie = "cpc_logout_hint"
+	sessionLength    = 30 * 24 * time.Hour
 )
 
 type auth struct {
-	oauth    oauth2.Config
-	verifier *oidc.IDTokenVerifier
-	secret   []byte
-	allowed  []string
-	secure   bool
-	devUser  string
+	endSessionURL string
+	oauth         oauth2.Config
+	verifier      *oidc.IDTokenVerifier
+	secret        []byte
+	allowed       []string
+	secure        bool
+	devUser       string
 }
-
-type ctxKey struct{}
 
 func newAuth(ctx context.Context, issuer, clientID, baseURL, secret string, allowed []string, secure bool) (*auth, error) {
 	if len(secret) < 32 {
@@ -45,6 +49,13 @@ func newAuth(ctx context.Context, issuer, clientID, baseURL, secret string, allo
 	if err != nil {
 		return nil, fmt.Errorf("oidc provider %s: %w", issuer, err)
 	}
+	var metadata struct {
+		EndSessionEndpoint string `json:"end_session_endpoint"`
+	}
+	if err := provider.Claims(&metadata); err != nil {
+		return nil, fmt.Errorf("read logout endpoint: %w", err)
+	}
+	a.endSessionURL = metadata.EndSessionEndpoint
 	a.verifier = provider.Verifier(&oidc.Config{ClientID: clientID})
 	a.oauth = oauth2.Config{
 		ClientID:    clientID,
@@ -91,7 +102,7 @@ func (a *auth) user(r *http.Request) string {
 		return ""
 	}
 	exp, err := strconv.ParseInt(expires, 10, 64)
-	if err != nil || time.Now().Unix() > exp || !a.isAllowed(email) {
+	if err != nil || time.Now().Unix() > exp {
 		return ""
 	}
 	return email
@@ -101,22 +112,30 @@ func (a *auth) isAllowed(email string) bool {
 	return slices.Contains(a.allowed, strings.ToLower(email))
 }
 
-func (a *auth) require(next http.Handler) http.Handler {
+func (a *auth) withAccount(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		email := a.user(r)
-		if email == "" {
-			http.Redirect(w, r, "/auth/login?next="+r.URL.Path, http.StatusSeeOther)
-			return
+		if email := a.user(r); email != "" {
+			r = r.WithContext(layouts.WithAccount(r.Context(), email))
 		}
-		w.Header().Set("Cache-Control", "no-store")
-		w.Header().Set("X-Robots-Tag", "noindex")
-		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxKey{}, email)))
+		next.ServeHTTP(w, r)
 	})
 }
 
-func currentUser(ctx context.Context) string {
-	s, _ := ctx.Value(ctxKey{}).(string)
-	return s
+func (a *auth) require(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("X-Robots-Tag", "noindex")
+		email := layouts.Account(r.Context())
+		if email == "" {
+			http.Redirect(w, r, "/auth/login?next="+url.QueryEscape(r.URL.RequestURI()), http.StatusSeeOther)
+			return
+		}
+		if !a.isAllowed(email) {
+			render(w, r, pages.AttendanceDenied(facebookURL), http.StatusForbidden)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 func randomString() string {
@@ -130,16 +149,20 @@ func (a *auth) login(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/admin", http.StatusSeeOther)
 		return
 	}
-	state, verifier := randomString(), oauth2.GenerateVerifier()
 	next := r.URL.Query().Get("next")
 	if !strings.HasPrefix(next, "/admin") {
 		next = "/admin"
 	}
+	a.authorize(w, r, next, "select_account")
+}
+
+func (a *auth) authorize(w http.ResponseWriter, r *http.Request, next, prompt string) {
+	state, verifier := randomString(), oauth2.GenerateVerifier()
 	http.SetCookie(w, &http.Cookie{
 		Name: stateCookie, Value: base64.RawURLEncoding.EncodeToString([]byte(a.sign(state + "|" + verifier + "|" + next))),
 		Path: "/auth/", MaxAge: 600, HttpOnly: true, Secure: a.secure, SameSite: http.SameSiteLaxMode,
 	})
-	http.Redirect(w, r, a.oauth.AuthCodeURL(state, oauth2.S256ChallengeOption(verifier)), http.StatusFound)
+	http.Redirect(w, r, a.oauth.AuthCodeURL(state, oauth2.S256ChallengeOption(verifier), oauth2.SetAuthURLParam("prompt", prompt)), http.StatusSeeOther)
 }
 
 func (a *auth) callback(w http.ResponseWriter, r *http.Request) {
@@ -157,6 +180,14 @@ func (a *auth) callback(w http.ResponseWriter, r *http.Request) {
 	}
 	http.SetCookie(w, &http.Cookie{Name: stateCookie, Path: "/auth/", MaxAge: -1})
 
+	if parts[2] == "logout" && r.URL.Query().Get("error") != "" {
+		destination := a.endSessionURL
+		if r.URL.Query().Get("error") == "login_required" {
+			destination = "/"
+		}
+		http.Redirect(w, r, destination, http.StatusSeeOther)
+		return
+	}
 	tok, err := a.oauth.Exchange(r.Context(), r.URL.Query().Get("code"), oauth2.VerifierOption(parts[1]))
 	if err != nil {
 		log.Printf("oauth exchange: %v", err)
@@ -170,13 +201,17 @@ func (a *auth) callback(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "login failed", http.StatusBadGateway)
 		return
 	}
+	if parts[2] == "logout" {
+		a.finishLogout(w, r, rawID)
+		return
+	}
 	var claims struct {
 		Email    string `json:"email"`
 		Verified bool   `json:"email_verified"`
 	}
-	if err := idTok.Claims(&claims); err != nil || !a.isAllowed(claims.Email) {
+	if err := idTok.Claims(&claims); err != nil || strings.TrimSpace(claims.Email) == "" {
 		log.Printf("login refused for %q", claims.Email)
-		http.Error(w, "This account is not allowed to use the attendance pages.", http.StatusForbidden)
+		http.Error(w, "Sign-in did not return an email address.", http.StatusForbidden)
 		return
 	}
 	exp := time.Now().Add(sessionLength)
@@ -185,11 +220,35 @@ func (a *auth) callback(w http.ResponseWriter, r *http.Request) {
 		Name: sessionCookie, Value: base64.RawURLEncoding.EncodeToString([]byte(session)),
 		Path: "/", Expires: exp, HttpOnly: true, Secure: a.secure, SameSite: http.SameSiteLaxMode,
 	})
+	if a.endSessionURL != "" {
+		http.SetCookie(w, &http.Cookie{Name: logoutHintCookie, Value: rawID, Path: "/auth/logout", Expires: exp, HttpOnly: true, Secure: a.secure, SameSite: http.SameSiteLaxMode})
+	}
 	log.Printf("login %s", claims.Email)
 	http.Redirect(w, r, parts[2], http.StatusSeeOther)
 }
 
 func (a *auth) logout(w http.ResponseWriter, r *http.Request) {
-	http.SetCookie(w, &http.Cookie{Name: sessionCookie, Path: "/", MaxAge: -1})
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	w.Header().Set("Cache-Control", "no-store")
+	http.SetCookie(w, &http.Cookie{Name: stateCookie, Path: "/auth/", MaxAge: -1, HttpOnly: true, Secure: a.secure, SameSite: http.SameSiteLaxMode})
+	http.SetCookie(w, &http.Cookie{Name: sessionCookie, Path: "/", MaxAge: -1, HttpOnly: true, Secure: a.secure, SameSite: http.SameSiteLaxMode})
+	http.SetCookie(w, &http.Cookie{Name: logoutHintCookie, Path: "/auth/logout", MaxAge: -1, HttpOnly: true, Secure: a.secure, SameSite: http.SameSiteLaxMode})
+	if a.endSessionURL == "" {
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+		return
+	}
+	if hint, err := r.Cookie(logoutHintCookie); err == nil && hint.Value != "" {
+		a.finishLogout(w, r, hint.Value)
+		return
+	}
+	if a.user(r) == "" {
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+		return
+	}
+	a.authorize(w, r, "logout", "none")
+}
+
+func (a *auth) finishLogout(w http.ResponseWriter, r *http.Request, hint string) {
+	w.Header().Set("Referrer-Policy", "no-referrer")
+	returnURL := strings.TrimSuffix(a.oauth.RedirectURL, "/auth/callback") + "/"
+	render(w, r, pages.ProviderLogout(a.endSessionURL, returnURL, hint))
 }
