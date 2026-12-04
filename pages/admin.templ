@@ -3,8 +3,18 @@ package pages
 import (
 	"fmt"
 	"time"
+	"website/components/alert"
+	"website/components/alertdialog"
+	"website/components/badge"
 	"website/components/button"
+	"website/components/card"
+	"website/components/empty"
 	"website/components/icon"
+	"website/components/input"
+	"website/components/label"
+	"website/components/separator"
+	"website/components/table"
+	"website/components/textarea"
 	"website/layouts"
 	"website/store"
 )
@@ -14,11 +24,11 @@ templ adminShell(active string) {
 		<script src="/assets/js/htmx.min.js" defer></script>
 		<script src="/assets/js/admin.js" defer></script>
 		<div class="border-b bg-card/50">
-			<div class="mx-auto flex max-w-6xl flex-wrap items-center gap-1 px-4 py-2">
-				@adminTab("/admin", "Attendance", active == "meetings")
-				@adminTab("/admin/leaderboard", "Leaderboard", active == "leaders")
-				@adminTab("/admin/students", "Students", active == "students")
-			</div>
+			<nav aria-label="Admin sections" class="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-2.5">
+				@adminTab("/admin", "Attendance", active == "meetings", icon.ClipboardCheck(icon.Props{Size: 15}))
+				@adminTab("/admin/leaderboard", "Leaderboard", active == "leaders", icon.Trophy(icon.Props{Size: 15}))
+				@adminTab("/admin/students", "Students", active == "students", icon.Users(icon.Props{Size: 15}))
+			</nav>
 		</div>
 		<div class="mx-auto max-w-6xl px-4 py-8">
 			{ children... }
@@ -26,14 +36,25 @@ templ adminShell(active string) {
 	}
 }
 
-templ adminTab(href, label string, on bool) {
+templ adminTab(href, labelText string, on bool, ic templ.Component) {
 	if on {
-		@button.Button(button.Props{Variant: button.VariantSecondary, Size: button.SizeSm, Href: href}) {
-			{ label }
+		@button.Button(button.Props{
+			Variant:    button.VariantSecondary,
+			Size:       button.SizeSm,
+			Href:       href,
+			Attributes: templ.Attributes{"aria-current": "page"},
+		}) {
+			@ic
+			{ labelText }
 		}
 	} else {
-		@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeSm, Href: href}) {
-			{ label }
+		@button.Button(button.Props{
+			Variant: button.VariantGhost,
+			Size:    button.SizeSm,
+			Href:    href,
+		}) {
+			@ic
+			{ labelText }
 		}
 	}
 }
@@ -47,129 +68,174 @@ templ YearFilter(n YearNav) {
 	</nav>
 }
 
-templ yearLink(href, label string, on bool) {
-	<a
-		href={ templ.SafeURL(href) }
-		aria-current?={ on }
-		class={ "rounded-md px-3 py-1 tabular-nums transition-colors", templ.KV("bg-primary text-primary-foreground font-semibold", on), templ.KV("text-muted-foreground hover:bg-muted hover:text-foreground", !on) }
-	>{ label }</a>
+templ yearLink(href, labelText string, on bool) {
+	if on {
+		@button.Button(button.Props{
+			Variant:    button.VariantDefault,
+			Size:       button.SizeXs,
+			Href:       href,
+			Class:      "h-7 px-3 tabular-nums font-semibold",
+			Attributes: templ.Attributes{"aria-current": "page"},
+		}) {
+			{ labelText }
+		}
+	} else {
+		@button.Button(button.Props{
+			Variant: button.VariantGhost,
+			Size:    button.SizeXs,
+			Href:    href,
+			Class:   "h-7 px-3 tabular-nums text-muted-foreground hover:text-foreground",
+		}) {
+			{ labelText }
+		}
+	}
 }
 
 templ AdminHome(d Dashboard, need []store.Student, nav YearNav) {
 	@adminShell("meetings") {
 		@classroomReminder(need, "/admin")
-		<div class="mb-6 flex flex-wrap items-end gap-x-4 gap-y-3">
-			<div class="mr-auto">
-				<h1 class="text-xl font-bold">Attendance</h1>
+		<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+			<div>
+				<h1 class="text-2xl font-bold tracking-tight sm:text-3xl">Attendance</h1>
 				if m, ok := d.Latest(); ok {
-					<p class="text-sm text-muted-foreground">
+					<p class="mt-1 text-sm text-muted-foreground">
 						{ m.Day().Format("Monday, Jan 2") } · { m.SessionLabel() }: <span class="font-semibold text-foreground">{ fmt.Sprint(m.Present) } here</span> of { fmt.Sprint(d.Roster) }. { fmt.Sprintf("%d meetings in %s.", len(d.Meetings), nav.Label()) }
 					</p>
 				}
 			</div>
-			@YearFilter(nav)
-			if m, ok := d.Latest(); ok && m.Resource() {
-				@button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeSm, Href: fmt.Sprintf("/admin/meetings/%d/email", m.ID)}) {
-					@icon.Mail(icon.Props{Size: 14})
-					Email Amber
-				}
-			}
-			@button.Button(button.Props{Size: button.SizeSm, Href: "/admin/meetings/new"}) {
-				@icon.ClipboardCheck(icon.Props{Size: 14})
-				Take attendance
-			}
+			<div class="flex flex-wrap items-center gap-3">
+				@YearFilter(nav)
+				<div class="flex flex-wrap items-center gap-2">
+					if m, ok := d.Latest(); ok && m.Resource() {
+						@button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeSm, Href: fmt.Sprintf("/admin/meetings/%d/email", m.ID)}) {
+							@icon.Mail(icon.Props{Size: 14})
+							Email Amber
+						}
+					}
+					@button.Button(button.Props{Size: button.SizeSm, Href: "/admin/meetings/new"}) {
+						@icon.ClipboardCheck(icon.Props{Size: 14})
+						Take attendance
+					}
+				</div>
+			</div>
 		</div>
 		if len(d.Meetings) == 0 {
-			<p class="text-sm text-muted-foreground">No meetings yet. Take attendance to start the year.</p>
+			@empty.Empty(empty.Props{Class: "border"}) {
+				@empty.Header() {
+					@empty.Media(empty.MediaProps{Variant: empty.MediaVariantIcon}) {
+						@icon.ClipboardCheck(icon.Props{Size: 24})
+					}
+					@empty.Title() {
+						No meetings yet
+					}
+					@empty.Description() {
+						Take attendance to start tracking meetings for { nav.Label() }.
+					}
+				}
+				@empty.Content() {
+					@button.Button(button.Props{Size: button.SizeSm, Href: "/admin/meetings/new"}) {
+						@icon.ClipboardCheck(icon.Props{Size: 14})
+						Take attendance
+					}
+				}
+			}
 		} else {
-			<div class="mb-6 grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-px overflow-hidden rounded-lg border bg-border">
+			<div class="mb-6 grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-3">
 				for _, g := range d.Grades {
-					<a href={ templ.SafeURL(fmt.Sprintf("#grade-%d", g.Grade)) } class="bg-card px-3 py-2.5 hover:bg-muted/40">
-						<div class="flex items-baseline justify-between gap-2">
-							<span class="text-sm font-semibold" style={ "color:" + g.Hex }>{ g.Label() }</span>
-							<span class="text-xs tabular-nums text-muted-foreground">{ fmt.Sprint(len(g.Rows)) }</span>
-						</div>
-						<div class="mt-2 h-1 rounded-full bg-muted">
-							<div class="h-full rounded-full" style={ fmt.Sprintf("width:%d%%;background:%s", g.Rate, g.Hex) }></div>
-						</div>
-						<div class="mt-1 text-[11px] text-muted-foreground">{ fmt.Sprintf("comes %d%% of the time", g.Rate) }</div>
+					<a href={ templ.SafeURL(fmt.Sprintf("#grade-%d", g.Grade)) } class="block rounded-xl focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+						@card.Card(card.Props{Size: card.SizeSm, Class: "h-full py-3 transition-colors hover:bg-muted/40"}) {
+							@card.Content(card.ContentProps{Class: "gap-2 px-3.5"}) {
+								<div class="flex items-baseline justify-between gap-2">
+									<span class="text-sm font-semibold" style={ "color:" + g.Hex }>{ g.Label() }</span>
+									@badge.Badge(badge.Props{Variant: badge.VariantSecondary, Class: "tabular-nums"}) {
+										{ fmt.Sprint(len(g.Rows)) }
+									}
+								</div>
+								<div class="h-1.5 rounded-full bg-muted">
+									<div class="h-full rounded-full" style={ fmt.Sprintf("width:%d%%;background:%s", g.Rate, g.Hex) }></div>
+								</div>
+								<div class="text-xs text-muted-foreground">{ fmt.Sprintf("comes %d%% of the time", g.Rate) }</div>
+							}
+						}
 					</a>
 				}
 			</div>
-			<div class="w-fit max-w-full overflow-x-auto rounded-lg border bg-card">
-				<table class="border-collapse text-sm">
-					<thead class="text-xs text-muted-foreground">
-						<tr class="border-b">
-							<th class="sticky left-0 z-10 min-w-48 bg-card px-3 py-2 text-left font-medium">Student</th>
-							if d.ShowYear() {
-								<th class="hidden w-72 px-3 py-2 text-left font-medium md:table-cell">Whole year</th>
-							}
-							for i, m := range d.Recent() {
-								<th class={ "w-11 min-w-11 px-0.5 py-1.5 text-center font-normal", templ.KV("bg-primary/10 text-foreground", i == len(d.Recent())-1) }>
-									<a href={ templ.SafeURL(fmt.Sprintf("/admin/meetings/%d", m.ID)) } class="block leading-tight hover:text-primary" title={ "Edit " + m.SessionLabel() + " · " + timeRange(m) + " · " + m.Day().Format("Monday, January 2") }>
-										<span class="block text-[10px]">{ m.Day().Format("Mon") }</span>
-										<span class="block tabular-nums">{ m.Day().Format("1/2") }</span>
-										<span class="block px-1 text-[10px] whitespace-nowrap">{ m.SessionLabel() }</span>
-									</a>
-								</th>
-							}
-							<th class="w-16 px-3 py-2 text-right font-medium">Came</th>
-						</tr>
-					</thead>
-					for _, g := range d.Grades {
-						<tbody id={ fmt.Sprintf("grade-%d", g.Grade) } style={ "--g:" + g.Hex } class="scroll-mt-20">
-							<tr>
-								<th class="sticky left-0 z-10 bg-card px-3 pt-4 pb-1 text-left">
-									<span class="flex items-center gap-2 text-xs whitespace-nowrap">
-										<span class="size-2 rounded-full" style="background:var(--g)"></span>
-										<span class="font-semibold" style="color:var(--g)">{ g.Label() }</span>
-										<span class="font-normal text-muted-foreground">{ g.Summary() }</span>
-									</span>
-								</th>
+			@card.Card(card.Props{Class: "w-fit max-w-full py-0"}) {
+				<div class="w-full overflow-x-auto">
+					<table class="border-collapse text-sm">
+						<thead class="text-xs text-muted-foreground">
+							<tr class="border-b">
+								<th class="sticky left-0 z-10 min-w-48 bg-card px-4 py-2.5 text-left font-medium">Student</th>
 								if d.ShowYear() {
-									<td class="hidden md:table-cell"></td>
+									<th class="hidden w-72 px-3 py-2.5 text-left font-medium md:table-cell">Whole year</th>
 								}
-								for i := range d.Recent() {
-									<td class={ "pt-4 pb-1 text-center text-[11px] tabular-nums text-muted-foreground", templ.KV("bg-primary/10", i == len(d.Recent())-1) }>
-										if i == len(d.Recent())-1 {
-											{ fmt.Sprint(g.Latest) }
-										}
-									</td>
+								for i, m := range d.Recent() {
+									<th class={ "w-11 min-w-11 px-0.5 py-2 text-center font-normal", templ.KV("bg-primary/10 text-foreground", i == len(d.Recent())-1) }>
+										<a href={ templ.SafeURL(fmt.Sprintf("/admin/meetings/%d", m.ID)) } class="block rounded-sm py-0.5 leading-tight transition-colors hover:text-primary" title={ "Edit " + m.SessionLabel() + " · " + timeRange(m) + " · " + m.Day().Format("Monday, January 2") }>
+											<span class="block text-[10px]">{ m.Day().Format("Mon") }</span>
+											<span class="block tabular-nums">{ m.Day().Format("1/2") }</span>
+											<span class="block px-1 text-[10px] whitespace-nowrap">{ m.SessionLabel() }</span>
+										</a>
+									</th>
 								}
-								<td></td>
+								<th class="w-16 px-4 py-2.5 text-right font-medium">Came</th>
 							</tr>
-							for _, r := range g.Rows {
-								<tr class="hover:bg-muted/40">
-									<td class="sticky left-0 z-10 bg-card px-3 py-[3px] whitespace-nowrap">{ r.Student.Name() }</td>
+						</thead>
+						for _, g := range d.Grades {
+							<tbody id={ fmt.Sprintf("grade-%d", g.Grade) } style={ "--g:" + g.Hex } class="scroll-mt-20">
+								<tr>
+									<th class="sticky left-0 z-10 bg-card px-4 pt-4 pb-1.5 text-left">
+										<span class="flex items-center gap-2 text-xs whitespace-nowrap">
+											<span class="size-2 rounded-full" style="background:var(--g)"></span>
+											<span class="font-semibold" style="color:var(--g)">{ g.Label() }</span>
+											<span class="font-normal text-muted-foreground">{ g.Summary() }</span>
+										</span>
+									</th>
 									if d.ShowYear() {
-										<td class="hidden w-72 px-3 py-[3px] md:table-cell">
-											<span class="flex h-3.5 items-end gap-[2px]" title={ fmt.Sprintf("%d of %d meetings", r.Attended, len(r.Present)) }>
-												for _, p := range r.Present {
-													if p {
-														<span class="h-full w-[3px] rounded-[1px]" style="background:var(--g)"></span>
-													} else {
-														<span class="h-1 w-[3px] rounded-[1px] bg-muted"></span>
-													}
-												}
-											</span>
-										</td>
+										<td class="hidden md:table-cell"></td>
 									}
-									for i, p := range r.Recent(RecentCount) {
-										<td class={ "px-0.5 py-[3px] text-center", templ.KV("bg-primary/10", i == len(r.Recent(RecentCount))-1) }>
-											if p {
-												<span class="inline-block size-3 rounded-[3px] align-middle" style="background:var(--g)"></span>
-											} else {
-												<span class="inline-block size-3 rounded-[3px] border align-middle"></span>
+									for i := range d.Recent() {
+										<td class={ "pt-4 pb-1.5 text-center text-[11px] tabular-nums text-muted-foreground", templ.KV("bg-primary/10", i == len(d.Recent())-1) }>
+											if i == len(d.Recent())-1 {
+												{ fmt.Sprint(g.Latest) }
 											}
 										</td>
 									}
-									<td class="px-3 py-[3px] text-right text-xs tabular-nums whitespace-nowrap text-muted-foreground">{ fmt.Sprintf("%d%%", r.Percent()) }</td>
+									<td></td>
 								</tr>
-							}
-						</tbody>
-					}
-				</table>
-			</div>
+								for _, r := range g.Rows {
+									<tr class="transition-colors hover:bg-muted/40">
+										<td class="sticky left-0 z-10 bg-card px-4 py-1 whitespace-nowrap">{ r.Student.Name() }</td>
+										if d.ShowYear() {
+											<td class="hidden w-72 px-3 py-1 md:table-cell">
+												<span class="flex h-3.5 items-end gap-[2px]" title={ fmt.Sprintf("%d of %d meetings", r.Attended, len(r.Present)) }>
+													for _, p := range r.Present {
+														if p {
+															<span class="h-full w-[3px] rounded-[1px]" style="background:var(--g)"></span>
+														} else {
+															<span class="h-1 w-[3px] rounded-[1px] bg-muted"></span>
+														}
+													}
+												</span>
+											</td>
+										}
+										for i, p := range r.Recent(RecentCount) {
+											<td class={ "px-0.5 py-1 text-center", templ.KV("bg-primary/10", i == len(r.Recent(RecentCount))-1) }>
+												if p {
+													<span class="inline-block size-3 rounded-[3px] align-middle" style="background:var(--g)"></span>
+												} else {
+													<span class="inline-block size-3 rounded-[3px] border align-middle"></span>
+												}
+											</td>
+										}
+										<td class="px-4 py-1 text-right text-xs tabular-nums whitespace-nowrap text-muted-foreground">{ fmt.Sprintf("%d%%", r.Percent()) }</td>
+									</tr>
+								}
+							</tbody>
+						}
+					</table>
+				</div>
+			}
 			<p class="mt-3 text-xs text-muted-foreground">Click a date to edit it. After { fmt.Sprint(RecentCount) } meetings the boxes show the latest { fmt.Sprint(RecentCount) } and a whole-year strip appears.</p>
 		}
 	}
@@ -178,66 +244,95 @@ templ AdminHome(d Dashboard, need []store.Student, nav YearNav) {
 templ Leaderboard(d Dashboard, nav YearNav) {
 	@adminShell("leaders") {
 		{{ leaders := d.Leaders() }}
-		<div class="mb-8 flex flex-wrap items-end justify-between gap-3">
+		<div class="mb-8 flex flex-wrap items-end justify-between gap-4">
 			<div>
 				<h1 class="font-display text-3xl text-primary sm:text-4xl">Attendance leaders</h1>
-				<p class="text-sm text-muted-foreground">{ fmt.Sprintf("%d meetings in %s. Ties go to the longer current streak.", len(d.Meetings), nav.Label()) }</p>
+				<p class="mt-1 text-sm text-muted-foreground">{ fmt.Sprintf("%d meetings in %s. Ties go to the longer current streak.", len(d.Meetings), nav.Label()) }</p>
 			</div>
 			@YearFilter(nav)
 		</div>
 		if len(leaders) == 0 {
-			<p class="text-sm text-muted-foreground">Nobody yet. Take attendance and the board fills in.</p>
+			@empty.Empty(empty.Props{Class: "border"}) {
+				@empty.Header() {
+					@empty.Media(empty.MediaProps{Variant: empty.MediaVariantIcon}) {
+						@icon.Trophy(icon.Props{Size: 24})
+					}
+					@empty.Title() {
+						No attendance leaders yet
+					}
+					@empty.Description() {
+						Take attendance and the leaderboard will fill in automatically.
+					}
+				}
+				@empty.Content() {
+					@button.Button(button.Props{Size: button.SizeSm, Href: "/admin/meetings/new"}) {
+						@icon.ClipboardCheck(icon.Props{Size: 14})
+						Take attendance
+					}
+				}
+			}
 		} else {
-			<div class="mb-8 grid max-w-3xl items-end gap-3 sm:grid-cols-3">
+			<div class="mb-8 grid max-w-3xl items-end gap-4 sm:grid-cols-3">
 				for _, i := range podiumOrder(len(leaders)) {
 					{{ r := leaders[i] }}
-					<div class={ "rounded-xl border bg-card px-5 text-center", podiumPad(i) } style={ "border-color:" + r.Hex }>
-						<div class="font-display text-4xl leading-none" style={ "color:" + r.Hex }>{ fmt.Sprint(r.Rank) }</div>
-						<div class="mt-2 font-bold">{ r.Student.Name() }</div>
-						<div class="text-sm text-muted-foreground">{ fmt.Sprintf("%d of %d meetings", r.Attended, len(r.Present)) }</div>
-						if r.Streak > 1 {
-							<div class="mt-2 inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
-								@icon.Flame(icon.Props{Size: 12})
-								{ fmt.Sprintf("%d in a row", r.Streak) }
-							</div>
+					@card.Card(card.Props{
+						Class:      "text-center border ring-0 " + podiumPad(i),
+						Attributes: templ.Attributes{"style": "border-color:" + r.Hex},
+					}) {
+						@card.Content(card.ContentProps{Class: "items-center gap-1.5 px-5"}) {
+							<div class="font-display text-4xl leading-none" style={ "color:" + r.Hex }>{ fmt.Sprint(r.Rank) }</div>
+							<div class="mt-1 text-base font-bold">{ r.Student.Name() }</div>
+							<div class="text-sm text-muted-foreground">{ fmt.Sprintf("%d of %d meetings", r.Attended, len(r.Present)) }</div>
+							if r.Streak > 1 {
+								@badge.Badge(badge.Props{Variant: badge.VariantSecondary, Class: "mt-1.5 bg-primary/10 text-primary"}) {
+									@icon.Flame(icon.Props{Size: 12})
+									{ fmt.Sprintf("%d in a row", r.Streak) }
+								}
+							}
 						}
-					</div>
+					}
 				}
 			</div>
-			<div class="grid gap-8 lg:grid-cols-[1fr_18rem]">
-				<ol class="divide-y rounded-lg border bg-card">
-					for _, r := range leaders {
-						<li class="flex items-center gap-3 px-4 py-1.5 text-sm">
-							<span class="w-6 text-right font-display text-base tabular-nums text-muted-foreground">{ fmt.Sprint(r.Rank) }</span>
-							<span class="size-2 shrink-0 rounded-full" style={ "background:" + r.Hex }></span>
-							<span class="mr-auto font-medium">{ r.Student.Name() }</span>
-							if r.Streak > 1 {
-								<span class="flex items-center gap-1 text-xs text-primary" title="Current streak">
-									@icon.Flame(icon.Props{Size: 12})
-									{ fmt.Sprint(r.Streak) }
-								</span>
-							}
-							<span class="w-20 text-right text-xs text-muted-foreground" title="Best streak">{ fmt.Sprintf("best %d", r.Best) }</span>
-							<span class="w-10 text-right font-semibold tabular-nums">{ fmt.Sprint(r.Attended) }</span>
-						</li>
+			<div class="grid items-start gap-6 lg:grid-cols-[1fr_19rem]">
+				@card.Card(card.Props{Class: "py-0"}) {
+					<ol class="divide-y">
+						for _, r := range leaders {
+							<li class="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-muted/40">
+								<span class="w-6 text-right font-display text-base tabular-nums text-muted-foreground">{ fmt.Sprint(r.Rank) }</span>
+								<span class="size-2 shrink-0 rounded-full" style={ "background:" + r.Hex }></span>
+								<span class="mr-auto font-medium">{ r.Student.Name() }</span>
+								if r.Streak > 1 {
+									@badge.Badge(badge.Props{Variant: badge.VariantSecondary, Class: "bg-primary/10 text-primary", Attributes: templ.Attributes{"title": "Current streak"}}) {
+										@icon.Flame(icon.Props{Size: 12})
+										{ fmt.Sprint(r.Streak) }
+									}
+								}
+								<span class="w-20 text-right text-xs text-muted-foreground" title="Best streak">{ fmt.Sprintf("best %d", r.Best) }</span>
+								<span class="w-10 text-right font-semibold tabular-nums">{ fmt.Sprint(r.Attended) }</span>
+							</li>
+						}
+					</ol>
+				}
+				@card.Card(card.Props{Size: card.SizeSm}) {
+					@card.Header() {
+						@card.Title() {
+							Which grade shows up most
+						}
 					}
-				</ol>
-				<div>
-					<h2 class="mb-3 text-sm font-semibold">Which grade shows up most</h2>
-					<div class="space-y-2.5">
+					@card.Content(card.ContentProps{Class: "gap-3"}) {
 						for _, g := range d.GradeStandings() {
 							<div>
 								<div class="flex justify-between text-xs">
-									<span style={ "color:" + g.Hex }>{ g.Label() }</span>
+									<span class="font-medium" style={ "color:" + g.Hex }>{ g.Label() }</span>
 									<span class="tabular-nums text-muted-foreground">{ fmt.Sprintf("%d%%", g.Rate) }</span>
 								</div>
-								<div class="mt-1 h-2 rounded-full bg-muted">
+								<div class="mt-1.5 h-2 rounded-full bg-muted">
 									<div class="h-full rounded-full" style={ fmt.Sprintf("width:%d%%;background:%s", g.Rate, g.Hex) }></div>
 								</div>
 							</div>
 						}
-					</div>
-				</div>
+					}
+				}
 			</div>
 		}
 	}
@@ -257,11 +352,11 @@ func podiumOrder(n int) []int {
 func podiumPad(i int) string {
 	switch i {
 	case 0:
-		return "py-5 sm:order-2"
+		return "py-6 sm:order-2"
 	case 1:
-		return "py-4 sm:order-1"
+		return "py-5 sm:order-1"
 	default:
-		return "py-3 sm:order-3"
+		return "py-4 sm:order-3"
 	}
 }
 
@@ -282,81 +377,168 @@ func clock12(hhmm string) string {
 
 templ ChooseSession(day store.Meeting, existing []store.Meeting) {
 	@adminShell("meetings") {
-		<h1 class="mb-4 text-3xl font-bold">Take attendance</h1>
-		<form action="/admin/meetings/new" method="get" class="mb-6 flex flex-wrap items-end gap-3">
-			@field("Meeting date") {
-				<input type="date" name="date" value={ day.Date } required class={ inputClass }/>
+		<div class="max-w-2xl space-y-6">
+			<div class="flex flex-wrap items-center justify-between gap-3">
+				<div>
+					<h1 class="text-2xl font-bold tracking-tight sm:text-3xl">Take attendance</h1>
+					<p class="mt-1 text-sm text-muted-foreground">Pick a date and session to record who attended.</p>
+				</div>
+				@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeSm, Href: "/admin"}) {
+					@icon.ArrowLeft(icon.Props{Size: 14})
+					Back to attendance
+				}
+			</div>
+			@card.Card() {
+				@card.Header() {
+					@card.Title() {
+						{ day.Day().Format("Monday, January 2") }
+					}
+					@card.Description() {
+						Choose a different date or start a session below.
+					}
+				}
+				@card.Content(card.ContentProps{Class: "gap-6"}) {
+					<form action="/admin/meetings/new" method="get" class="flex flex-wrap items-end gap-3">
+						<div class="space-y-1.5">
+							@label.Label(label.Props{For: "meeting-date"}) {
+								Meeting date
+							}
+							@input.Input(input.Props{
+								ID:       "meeting-date",
+								Type:     "date",
+								Name:     "date",
+								Value:    day.Date,
+								Required: true,
+								Class:    "w-auto",
+							})
+						</div>
+						@button.Button(button.Props{Type: button.TypeSubmit, Variant: button.VariantOutline}) {
+							Show sessions
+						}
+					</form>
+					@separator.Separator()
+					<div class="space-y-3">
+						<div class="text-sm font-medium text-muted-foreground">Available sessions</div>
+						<div class="flex flex-wrap gap-3">
+							if day.Day().Weekday() == time.Tuesday {
+								@button.Button(button.Props{Href: "/admin/meetings/new?date=" + day.Date + "&session=resource"}) {
+									@icon.Clock(icon.Props{Size: 15})
+									Resource · 3:00–3:30 PM
+								}
+							}
+							@button.Button(button.Props{Href: "/admin/meetings/new?date=" + day.Date + "&session=after-school"}) {
+								@icon.Clock(icon.Props{Size: 15})
+								After school · 3:30–5:30 PM
+							}
+						</div>
+					</div>
+				}
 			}
-			@button.Button(button.Props{Type: button.TypeSubmit, Variant: button.VariantOutline}) { Show sessions }
-		</form>
-		<h2 class="mb-3 text-lg font-semibold">{ day.Day().Format("Monday, January 2") }</h2>
-		<div class="flex flex-wrap gap-3">
-			if day.Day().Weekday() == time.Tuesday {
-				@button.Button(button.Props{Href: "/admin/meetings/new?date=" + day.Date + "&session=resource"}) { Resource · 3:00–3:30 PM }
+			if len(existing) > 0 {
+				@card.Card(card.Props{Size: card.SizeSm}) {
+					@card.Header() {
+						@card.Title() {
+							Saved attendance for this date
+						}
+					}
+					@card.Content(card.ContentProps{Class: "gap-2"}) {
+						for _, m := range existing {
+							<div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-background/50 px-3.5 py-2.5">
+								<div class="text-sm">
+									<span class="font-medium">{ m.SessionLabel() }</span>
+									<span class="text-muted-foreground"> · { timeRange(m) } PM · { fmt.Sprintf("%d present", m.Present) }</span>
+								</div>
+								@button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeSm, Href: fmt.Sprintf("/admin/meetings/%d", m.ID)}) {
+									@icon.Pencil(icon.Props{Size: 14})
+									Edit
+								}
+							</div>
+						}
+					}
+				}
 			}
-			@button.Button(button.Props{Href: "/admin/meetings/new?date=" + day.Date + "&session=after-school"}) { After school · 3:30–5:30 PM }
 		</div>
-		if len(existing) > 0 {
-			<h2 class="mt-6 mb-2 font-semibold">Saved attendance</h2>
-			for _, m := range existing {
-				<a class="block py-1 text-primary underline" href={ templ.SafeURL(fmt.Sprintf("/admin/meetings/%d", m.ID)) }>{ fmt.Sprintf("Edit %s · %s PM · %d present", m.SessionLabel(), timeRange(m), m.Present) }</a>
-			}
-		}
 	}
 }
 
 templ MeetingForm(m store.Meeting, sts, others []store.Student, present map[int64]bool, year, msg string) {
 	@adminShell("meetings") {
 		<form id="attendance" data-draft={ fmt.Sprintf("%d:%s:%s:%s", m.ID, m.Date, m.StartTime, m.EndTime) } method="post" action={ templ.SafeURL(formAction(m)) } class="space-y-6">
-			<div class="flex flex-wrap items-end gap-4">
-				<h1 class="mr-auto text-3xl font-bold">
-					if m.ID == 0 {
-						Take attendance
-					} else {
-						Edit attendance
+			<div class="flex flex-wrap items-center justify-between gap-4">
+				<div>
+					<h1 class="text-2xl font-bold tracking-tight sm:text-3xl">
+						if m.ID == 0 {
+							Take attendance
+						} else {
+							Edit attendance
+						}
+					</h1>
+				</div>
+				<div class="flex flex-wrap items-center gap-3">
+					@badge.Badge(badge.Props{Variant: badge.VariantSecondary, Class: "h-8 px-3 text-sm"}) {
+						<span class="font-bold text-primary tabular-nums" data-count>{ fmt.Sprint(len(present)) }</span>
+						<span>here</span>
 					}
-				</h1>
-				<div class="text-lg"><span class="font-bold text-primary" data-count>{ fmt.Sprint(len(present)) }</span> here</div>
+					if m.ID != 0 && m.Resource() {
+						@button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeSm, Href: fmt.Sprintf("/admin/meetings/%d/email", m.ID)}) {
+							@icon.Mail(icon.Props{Size: 14})
+							Email Amber
+						}
+					}
+				</div>
 			</div>
 			if msg != "" {
-				<div class="rounded-lg border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm">{ msg }</div>
+				@alert.Alert(alert.Props{Variant: alert.VariantDestructive}) {
+					@icon.CircleAlert(icon.Props{Size: 16})
+					@alert.Description() {
+						{ msg }
+					}
+				}
 			}
-			<div class="grid gap-4 sm:grid-cols-4">
-				@field("Date") {
-					<input type="date" name="date" value={ m.Date } required class={ inputClass }/>
-				}
-				@field("Session") {
-					<select name="session" class={ inputClass }>
-						if m.ID != 0 && !m.Resource() && m.SessionLabel() != "After school" {
-							<option value="existing" selected>{ m.SessionLabel() + " · " + timeRange(m) + " PM" }</option>
+			@card.Card(card.Props{Size: card.SizeSm}) {
+				@card.Content(card.ContentProps{Class: "gap-4"}) {
+					<div class="grid gap-4 sm:grid-cols-3">
+						@field("Date") {
+							@input.Input(input.Props{Type: "date", Name: "date", Value: m.Date, Required: true})
 						}
-						<option value="resource" disabled?={ m.Day().Weekday() != time.Tuesday } selected?={ m.Resource() }>Resource · 3:00–3:30 PM</option>
-						<option value="after-school" selected?={ m.SessionLabel() == "After school" }>After school · 3:30–5:30 PM</option>
-						if m.Day().Weekday() != time.Tuesday && m.Day().Weekday() != time.Thursday {
-							<option value="custom">Custom times</option>
+						@field("Session") {
+							<select name="session" class={ selectClass }>
+								if m.ID != 0 && !m.Resource() && m.SessionLabel() != "After school" {
+									<option value="existing" selected>{ m.SessionLabel() + " · " + timeRange(m) + " PM" }</option>
+								}
+								<option value="resource" disabled?={ m.Day().Weekday() != time.Tuesday } selected?={ m.Resource() }>Resource · 3:00–3:30 PM</option>
+								<option value="after-school" selected?={ m.SessionLabel() == "After school" }>After school · 3:30–5:30 PM</option>
+								if m.Day().Weekday() != time.Tuesday && m.Day().Weekday() != time.Thursday {
+									<option value="custom">Custom times</option>
+								}
+							</select>
 						}
-					</select>
+						@field("Taken by") {
+							@input.Input(input.Props{Type: "text", Name: "taken_by", Value: m.TakenBy})
+						}
+					</div>
+					<div data-times hidden class="grid gap-4 sm:grid-cols-2">
+						@field("Start") {
+							@input.Input(input.Props{Type: "time", Name: "start", Value: m.StartTime, Required: true})
+						}
+						@field("End") {
+							@input.Input(input.Props{Type: "time", Name: "end", Value: m.EndTime, Required: true})
+						}
+					</div>
 				}
-				<div data-times hidden>
-					@field("Start") { <input type="time" name="start" value={ m.StartTime } required class={ inputClass }/> }
-					@field("End") { <input type="time" name="end" value={ m.EndTime } required class={ inputClass }/> }
-				</div>
-				@field("Taken by") {
-					<input type="text" name="taken_by" value={ m.TakenBy } class={ inputClass }/>
-				}
-			</div>
-			<div>
-				<h2 class="mb-3 font-semibold">{ "Who's here? Tap each student on the " + year + " roster." }</h2>
-				<div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+			}
+			<div class="space-y-3">
+				<h2 class="text-base font-semibold">{ "Who's here? Tap each student on the " + year + " roster." }</h2>
+				<div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
 					for _, s := range sts {
 						@presentCard(s, present[s.ID])
 					}
 				</div>
 				if len(others) > 0 {
-					<details class="mt-3" open?={ anyPresent(others, present) }>
-						<summary class="cursor-pointer text-sm text-muted-foreground hover:text-foreground">{ fmt.Sprintf("Students from other years (%d)", len(others)) }</summary>
-						<p class="mt-2 mb-2 text-xs text-muted-foreground">{ "Checking someone here adds them to the " + year + " roster." }</p>
-						<div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+					<details class="pt-2" open?={ anyPresent(others, present) }>
+						<summary class="cursor-pointer text-sm font-medium text-muted-foreground hover:text-foreground">{ fmt.Sprintf("Students from other years (%d)", len(others)) }</summary>
+						<p class="mt-2 mb-3 text-xs text-muted-foreground">{ "Checking someone here adds them to the " + year + " roster." }</p>
+						<div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
 							for _, s := range others {
 								@presentCard(s, present[s.ID])
 							}
@@ -364,47 +546,87 @@ templ MeetingForm(m store.Meeting, sts, others []store.Student, present map[int6
 					</details>
 				}
 			</div>
-			<div class="grid gap-4 md:grid-cols-2">
-				<div class="space-y-2">
-					<span class="text-sm font-medium text-muted-foreground">New students who are here</span>
-					<div data-new-list class="space-y-2">
+			<div class="grid gap-6 md:grid-cols-2">
+				<div class="space-y-3">
+					<span class="block text-sm font-medium text-muted-foreground">New students who are here</span>
+					<div data-new-list class="space-y-2.5">
 						@newStudentRow()
 					</div>
 					<template data-new-template>
 						@newStudentRow()
 					</template>
-					@button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeSm, Type: button.TypeButton, Attributes: templ.Attributes{"data-new-add": ""}}) {
-						@icon.UserPlus(icon.Props{Size: 14})
-						Add another
-					}
+					<div class="pt-1">
+						@button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeSm, Type: button.TypeButton, Attributes: templ.Attributes{"data-new-add": ""}}) {
+							@icon.UserPlus(icon.Props{Size: 14})
+							Add another
+						}
+					</div>
 				</div>
 				@field("Notes") {
-					<textarea name="notes" rows="3" class={ inputClass }>{ m.Notes }</textarea>
+					@textarea.Textarea(textarea.Props{Name: "notes", Rows: 3, Value: m.Notes})
 				}
 			</div>
-			<div class="flex flex-wrap gap-3">
-				@button.Button(button.Props{Size: button.SizeLg, Type: button.TypeSubmit}) {
-					Save attendance
-				}
-				@button.Button(button.Props{Size: button.SizeLg, Variant: button.VariantGhost, Href: "/admin"}) {
-					Cancel
+			@separator.Separator()
+			<div class="flex flex-wrap items-center justify-between gap-4">
+				<div class="flex flex-wrap items-center gap-3">
+					@button.Button(button.Props{Size: button.SizeLg, Type: button.TypeSubmit}) {
+						Save attendance
+					}
+					@button.Button(button.Props{Size: button.SizeLg, Variant: button.VariantOutline, Href: "/admin"}) {
+						Cancel
+					}
+				</div>
+				if m.ID != 0 {
+					<div class="flex flex-wrap items-center gap-3">
+						if m.Resource() {
+							@button.Button(button.Props{Variant: button.VariantOutline, Href: fmt.Sprintf("/admin/meetings/%d/email", m.ID)}) {
+								@icon.Mail(icon.Props{Size: 14})
+								Email Amber
+							}
+						}
+						@alertdialog.AlertDialog() {
+							@button.Button(button.Props{
+								Variant:    button.VariantDestructive,
+								Size:       button.SizeSm,
+								Attributes: alertdialog.Trigger(ctx),
+							}) {
+								@icon.Trash2(icon.Props{Size: 14})
+								Delete meeting
+							}
+							@alertdialog.Content() {
+								@alertdialog.Header() {
+									@alertdialog.Title() {
+										Delete this meeting?
+									}
+									@alertdialog.Description() {
+										This permanently deletes this meeting and all of its attendance records. This action cannot be undone.
+									}
+								}
+								@alertdialog.Footer() {
+									@alertdialog.Cancel() {
+										Cancel
+									}
+									@button.Button(button.Props{
+										Variant: button.VariantDestructive,
+										Type:    button.TypeSubmit,
+										Form:    "delete-meeting-form",
+									}) {
+										Delete meeting
+									}
+								}
+							}
+						}
+					</div>
 				}
 			</div>
 		</form>
-		if m.ID != 0 && m.Resource() {
-			@button.Button(button.Props{Variant: button.VariantOutline, Href: fmt.Sprintf("/admin/meetings/%d/email", m.ID)}) { Email Amber }
-		}
 		if m.ID != 0 {
-			<form method="post" action={ templ.SafeURL(fmt.Sprintf("/admin/meetings/%d/delete", m.ID)) } data-confirm="Delete this meeting and its attendance?" class="mt-10">
-				@button.Button(button.Props{Variant: button.VariantDestructive, Size: button.SizeSm, Type: button.TypeSubmit}) {
-					Delete meeting
-				}
-			</form>
+			<form id="delete-meeting-form" method="post" action={ templ.SafeURL(fmt.Sprintf("/admin/meetings/%d/delete", m.ID)) } class="hidden"></form>
 		}
 	}
 }
 
-const inputClass = "w-full rounded-md border bg-background px-3 py-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring"
+const selectClass = "dark:bg-input/30 border-input focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full min-w-0 rounded-md border bg-transparent px-2.5 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-3 md:text-sm"
 
 func formAction(m store.Meeting) string {
 	if m.ID == 0 {
@@ -414,11 +636,13 @@ func formAction(m store.Meeting) string {
 }
 
 templ presentCard(s store.Student, on bool) {
-	<label class="flex cursor-pointer items-center gap-3 rounded-lg border bg-card px-4 py-3 transition-colors has-checked:border-primary has-checked:bg-primary/10">
+	<label class="flex cursor-pointer items-center gap-3 rounded-lg border bg-card px-4 py-3 transition-colors hover:bg-muted/40 has-checked:border-primary has-checked:bg-primary/10">
 		<input type="checkbox" name="present" value={ fmt.Sprint(s.ID) } checked?={ on } data-present class="size-5 accent-[var(--primary)]"/>
 		<span class="flex-1 font-medium">{ s.Name() }</span>
 		if s.Grade > 0 {
-			<span class="text-sm text-muted-foreground">{ fmt.Sprintf("Gr %d", s.Grade) }</span>
+			@badge.Badge(badge.Props{Variant: badge.VariantOutline, Class: "tabular-nums"}) {
+				{ fmt.Sprintf("Gr %d", s.Grade) }
+			}
 		}
 	</label>
 }
@@ -432,9 +656,9 @@ func anyPresent(sts []store.Student, present map[int64]bool) bool {
 	return false
 }
 
-templ field(label string) {
+templ field(labelText string) {
 	<label class="block space-y-1.5">
-		<span class="text-sm font-medium text-muted-foreground">{ label }</span>
+		<span class="block text-sm font-medium text-muted-foreground">{ labelText }</span>
 		{ children... }
 	</label>
 }
@@ -442,90 +666,142 @@ templ field(label string) {
 templ EmailPage(m store.Meeting, e Email, need []store.Student, back string) {
 	@adminShell("meetings") {
 		@classroomReminder(need, back)
-		<div class="mb-6 flex flex-wrap items-center gap-3">
-			<h1 class="mr-auto text-3xl font-bold">Email for Amber</h1>
-			@button.Button(button.Props{Variant: button.VariantOutline, Href: fmt.Sprintf("/admin/meetings/%d", m.ID)}) {
-				Edit attendance
+		<div class="max-w-3xl space-y-6">
+			<div class="flex flex-wrap items-center justify-between gap-4">
+				<div>
+					<h1 class="text-2xl font-bold tracking-tight sm:text-3xl">Email for Amber</h1>
+					<p class="mt-1 text-sm text-muted-foreground">Copy each part into a new email from your school account.</p>
+				</div>
+				<div class="flex flex-wrap items-center gap-2">
+					@button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeSm, Href: fmt.Sprintf("/admin/meetings/%d", m.ID)}) {
+						@icon.Pencil(icon.Props{Size: 14})
+						Edit attendance
+					}
+					@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeSm, Href: "/admin"}) {
+						Back to attendance
+					}
+				</div>
+			</div>
+			@card.Card() {
+				@card.Content(card.ContentProps{Class: "gap-5"}) {
+					@copyField("email-to", "To", e.To, false)
+					@copyField("email-subject", "Subject", e.Subject, false)
+					@copyField("email-body", "Body", e.Body, true)
+				}
 			}
-		</div>
-		<p class="mb-6 text-muted-foreground">Copy each part into a new email from your school account.</p>
-		<div class="space-y-5">
-			@copyField("email-to", "To", e.To, false)
-			@copyField("email-subject", "Subject", e.Subject, false)
-			@copyField("email-body", "Body", e.Body, true)
 		</div>
 	}
 }
 
-templ copyField(id, label, value string, multi bool) {
-	<div class="space-y-1.5">
-		<div class="flex items-center justify-between">
-			<span class="text-sm font-medium text-muted-foreground">{ label }</span>
+templ copyField(id, labelText, value string, multi bool) {
+	<div class="space-y-2">
+		<div class="flex items-center justify-between gap-3">
+			@label.Label(label.Props{For: id, Class: "text-muted-foreground"}) {
+				{ labelText }
+			}
 			@button.Button(button.Props{Variant: button.VariantSecondary, Size: button.SizeSm, Attributes: templ.Attributes{"data-copy": id}}) {
 				@icon.Copy(icon.Props{Size: 14})
-				<span data-label>Copy { label }</span>
+				<span data-label>Copy { labelText }</span>
 			}
 		</div>
 		if multi {
-			<textarea id={ id } readonly rows="14" class={ inputClass + " font-mono text-sm" }>{ value }</textarea>
+			@textarea.Textarea(textarea.Props{ID: id, ReadOnly: true, Rows: 14, Value: value, Class: "font-mono text-sm"})
 		} else {
-			<input id={ id } readonly value={ value } class={ inputClass }/>
+			@input.Input(input.Props{ID: id, ReadOnly: true, Value: value})
 		}
 	</div>
 }
 
 templ StudentsAdmin(sts []store.Student, v StudentView) {
 	@adminShell("students") {
-		<div class="mb-5 flex max-w-4xl flex-wrap items-end justify-between gap-3">
+		<div class="mb-6 flex max-w-4xl flex-wrap items-end justify-between gap-4">
 			<div>
-				<h1 class="text-3xl font-bold">Students</h1>
-				@RosterCount(len(sts), v, false)
+				<h1 class="text-2xl font-bold tracking-tight sm:text-3xl">Students</h1>
+				<div class="mt-1">
+					@RosterCount(len(sts), v, false)
+				</div>
 			</div>
 			@YearFilter(v.Nav)
 		</div>
-		<form
-			hx-post={ "/admin/students?year=" + v.Nav.Param() }
-			hx-target="#student-rows"
-			hx-swap="afterbegin"
-			hx-on::after-request="if (event.detail.successful) { this.reset(); this.querySelector('input').focus() }"
-			class="mb-4 grid max-w-4xl grid-cols-[minmax(0,1fr)_minmax(0,1fr)_5.5rem_auto] items-center gap-2 rounded-lg border bg-card p-2"
-		>
-			<input name="first" placeholder="First name" aria-label="First name" required autocomplete="off" class={ cellInput }/>
-			<input name="last" placeholder="Last name" aria-label="Last name" required autocomplete="off" class={ cellInput }/>
-			@gradeSelect(0)
-			@button.Button(button.Props{Size: button.SizeSm, Type: button.TypeSubmit}) {
-				@icon.UserPlus(icon.Props{Size: 14})
-				{ "Add to " + store.YearLabel(v.EditYear) }
+		@card.Card(card.Props{Size: card.SizeSm, Class: "mb-5 max-w-4xl py-3"}) {
+			@card.Content(card.ContentProps{Class: "px-3"}) {
+				<form
+					hx-post={ "/admin/students?year=" + v.Nav.Param() }
+					hx-target="#student-rows"
+					hx-swap="afterbegin"
+					hx-on::after-request="if (event.detail.successful) { this.reset(); this.querySelector('input').focus() }"
+					class="grid grid-cols-1 items-center gap-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_5.5rem_auto]"
+				>
+					@input.Input(input.Props{
+						Name:        "first",
+						Placeholder: "First name",
+						Required:    true,
+						Attributes:  templ.Attributes{"aria-label": "First name", "autocomplete": "off"},
+					})
+					@input.Input(input.Props{
+						Name:        "last",
+						Placeholder: "Last name",
+						Required:    true,
+						Attributes:  templ.Attributes{"aria-label": "Last name", "autocomplete": "off"},
+					})
+					@gradeSelect(0)
+					@button.Button(button.Props{Type: button.TypeSubmit}) {
+						@icon.UserPlus(icon.Props{Size: 14})
+						{ "Add to " + store.YearLabel(v.EditYear) }
+					}
+				</form>
 			}
-		</form>
-		<div class="max-w-4xl overflow-x-auto rounded-lg border bg-card">
-			<table class="w-full text-sm">
-				<thead class="border-b text-left text-xs text-muted-foreground">
-					<tr>
-						<th class="px-3 py-2 font-medium">Student</th>
-						<th class="w-20 px-3 py-2 font-medium">Grade</th>
-						<th class="w-40 px-3 py-2 font-medium">Attended</th>
-						<th class="w-32 px-3 py-2 font-medium">Classroom</th>
-						if v.Nav.Selected == 0 {
-							<th class="w-40 px-3 py-2 font-medium">Years</th>
+		}
+		@card.Card(card.Props{Class: "max-w-4xl py-0"}) {
+			@table.Table() {
+				@table.Header() {
+					@table.Row(table.RowProps{Class: "hover:bg-transparent"}) {
+						@table.Head(table.HeadProps{Class: "px-4 text-xs text-muted-foreground"}) {
+							Student
 						}
-						<th class="w-24 px-3 py-2"><span class="sr-only">Actions</span></th>
-					</tr>
-				</thead>
-				<tbody id="student-rows" class="divide-y">
+						@table.Head(table.HeadProps{Class: "w-20 px-3 text-xs text-muted-foreground"}) {
+							Grade
+						}
+						@table.Head(table.HeadProps{Class: "w-40 px-3 text-xs text-muted-foreground"}) {
+							Attended
+						}
+						@table.Head(table.HeadProps{Class: "w-36 px-3 text-xs text-muted-foreground"}) {
+							Classroom
+						}
+						if v.Nav.Selected == 0 {
+							@table.Head(table.HeadProps{Class: "w-40 px-3 text-xs text-muted-foreground"}) {
+								Years
+							}
+						}
+						@table.Head(table.HeadProps{Class: "w-28 px-3"}) {
+							<span class="sr-only">Actions</span>
+						}
+					}
+				}
+				@table.Body(table.BodyProps{ID: "student-rows"}) {
 					for _, s := range sts {
 						@StudentRow(s, v)
 					}
-				</tbody>
-			</table>
-			if len(sts) == 0 {
-				<p class="px-4 py-8 text-center text-sm text-muted-foreground">{ "Nobody on the " + v.Nav.Label() + " roster yet. Add a student above or take attendance." }</p>
+				}
 			}
-		</div>
+			if len(sts) == 0 {
+				@empty.Empty(empty.Props{Class: "p-10"}) {
+					@empty.Header() {
+						@empty.Media(empty.MediaProps{Variant: empty.MediaVariantIcon}) {
+							@icon.Users(icon.Props{Size: 24})
+						}
+						@empty.Title() {
+							No students on this roster yet
+						}
+						@empty.Description() {
+							{ "Nobody on the " + v.Nav.Label() + " roster yet. Add a student above or take attendance." }
+						}
+					}
+				}
+			}
+		}
 	}
 }
-
-const cellInput = "w-full min-w-0 rounded-md border bg-background px-2.5 py-1.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
 
 func rowID(s store.Student) string { return fmt.Sprintf("student-%d", s.ID) }
 
@@ -549,7 +825,7 @@ templ RosterCount(n int, v StudentView, oob bool) {
 }
 
 templ gradeSelect(g int) {
-	<select name="grade" aria-label="Grade" class={ cellInput }>
+	<select name="grade" aria-label="Grade" class={ selectClass }>
 		<option value="" selected?={ g == 0 }>Gr</option>
 		for i := 5; i <= 12; i++ {
 			<option value={ fmt.Sprint(i) } selected?={ g == i }>{ fmt.Sprint(i) }</option>
@@ -558,116 +834,152 @@ templ gradeSelect(g int) {
 }
 
 templ StudentRow(s store.Student, v StudentView) {
-	<tr id={ rowID(s) } class="h-11 hover:bg-muted/40">
-		<td class="px-3">
+	@table.Row(table.RowProps{ID: rowID(s)}) {
+		@table.Cell(table.CellProps{Class: "px-4 py-2.5"}) {
 			<span class="flex items-center gap-2.5">
 				<span class="size-2.5 shrink-0 rounded-full" style={ "background:" + gradeHex(s.Grade) }></span>
 				<span class="font-medium">{ s.Name() }</span>
 			</span>
-		</td>
-		<td class="px-3 tabular-nums">
+		}
+		@table.Cell(table.CellProps{Class: "px-3 py-2.5 tabular-nums"}) {
 			if s.Grade > 0 {
 				{ fmt.Sprint(s.Grade) }
 			} else {
 				<span class="text-muted-foreground">-</span>
 			}
-		</td>
-		<td class="px-3">
+		}
+		@table.Cell(table.CellProps{Class: "px-3 py-2.5"}) {
 			<span class="flex items-center gap-2 tabular-nums">
 				<span class="h-1.5 w-14 overflow-hidden rounded-full bg-muted">
 					<span class="block h-full rounded-full bg-primary" style={ fmt.Sprintf("width:%d%%", attendPct(s.Attended, v.Meetings)) }></span>
 				</span>
 				<span><span class="font-semibold">{ fmt.Sprint(s.Attended) }</span><span class="text-muted-foreground">{ fmt.Sprintf(" / %d", v.Meetings) }</span></span>
 			</span>
-		</td>
-		<td class="px-3">
+		}
+		@table.Cell(table.CellProps{Class: "px-3 py-2.5"}) {
 			if s.InClassroom {
-				<span class="inline-flex items-center gap-1 text-muted-foreground">
-					@icon.Check(icon.Props{Size: 14})
+				@badge.Badge(badge.Props{Variant: badge.VariantSecondary}) {
+					@icon.Check(icon.Props{Size: 12})
 					Added
-				</span>
+				}
 			} else {
-				<span class="inline-flex items-center rounded-full bg-primary/15 px-2 py-0.5 text-xs font-medium text-primary">Needs adding</span>
+				@badge.Badge(badge.Props{Variant: badge.VariantOutline, Class: "border-primary/40 bg-primary/10 text-primary"}) {
+					Needs adding
+				}
 			}
-		</td>
+		}
 		if v.Nav.Selected == 0 {
-			<td class="px-3 text-xs text-muted-foreground tabular-nums">
+			@table.Cell(table.CellProps{Class: "px-3 py-2.5 text-xs text-muted-foreground tabular-nums"}) {
 				for i, y := range s.Years {
 					if i > 0 {
 						{ ", " }
 					}
 					{ yearShort(y) }
 				}
-			</td>
+			}
 		}
-		<td class="px-2 text-right">
-			<button
-				type="button"
-				hx-get={ v.URL("/admin/students/%d/edit", s.ID) }
-				hx-target="closest tr"
-				hx-swap="outerHTML"
-				aria-label={ "Edit " + s.Name() }
-				class="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-			>
+		@table.Cell(table.CellProps{Class: "px-3 py-2 text-right"}) {
+			@button.Button(button.Props{
+				Variant: button.VariantGhost,
+				Size:    button.SizeIconSm,
+				Attributes: templ.Attributes{
+					"hx-get":     v.URL("/admin/students/%d/edit", s.ID),
+					"hx-target":  "closest tr",
+					"hx-swap":    "outerHTML",
+					"aria-label": "Edit " + s.Name(),
+				},
+			}) {
 				@icon.Pencil(icon.Props{Size: 15})
-			</button>
-		</td>
-	</tr>
+			}
+		}
+	}
 }
 
 templ StudentEditRow(s store.Student, v StudentView) {
-	<tr id={ rowID(s) } class="bg-muted/40" data-cancel={ v.URL("/admin/students/%d/row", s.ID) }>
-		<td class="px-2 py-2">
+	@table.Row(table.RowProps{
+		ID:         rowID(s),
+		Class:      "bg-muted/40",
+		Attributes: templ.Attributes{"data-cancel": v.URL("/admin/students/%d/row", s.ID)},
+	}) {
+		@table.Cell(table.CellProps{Class: "px-3 py-2"}) {
 			<div class="grid grid-cols-2 gap-2">
-				<input name="first" value={ s.FirstName } aria-label="First name" required autofocus class={ cellInput }/>
-				<input name="last" value={ s.LastName } aria-label="Last name" required class={ cellInput }/>
+				@input.Input(input.Props{
+					Name:       "first",
+					Value:      s.FirstName,
+					Required:   true,
+					Attributes: templ.Attributes{"aria-label": "First name", "autofocus": true},
+				})
+				@input.Input(input.Props{
+					Name:       "last",
+					Value:      s.LastName,
+					Required:   true,
+					Attributes: templ.Attributes{"aria-label": "Last name"},
+				})
 			</div>
-		</td>
-		<td class="px-2 py-2">
-			@gradeSelect(s.Grade)
-		</td>
-		<td class="px-3 py-2">
-			<label class="flex items-center gap-2 whitespace-nowrap"><input type="checkbox" name="roster" checked?={ s.OnRoster } class="size-4 accent-[var(--primary)]"/> { "On " + store.YearLabel(v.EditYear) }</label>
-		</td>
-		<td class="px-3 py-2">
-			<label class="flex items-center gap-2"><input type="checkbox" name="classroom" checked?={ s.InClassroom } class="size-4 accent-[var(--primary)]"/> Added</label>
-		</td>
-		if v.Nav.Selected == 0 {
-			<td></td>
 		}
-		<td class="px-2 py-2">
-			<div class="flex justify-end gap-1">
-				<button
-					type="button"
-					hx-post={ v.URL("/admin/students/%d", s.ID) }
-					hx-include="closest tr"
-					hx-target="closest tr"
-					hx-swap="outerHTML"
-					aria-label="Save"
-					class="inline-flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring"
-				>
+		@table.Cell(table.CellProps{Class: "px-2 py-2"}) {
+			@gradeSelect(s.Grade)
+		}
+		@table.Cell(table.CellProps{Class: "px-3 py-2"}) {
+			<label class="flex cursor-pointer items-center gap-2 whitespace-nowrap text-sm">
+				<input type="checkbox" name="roster" checked?={ s.OnRoster } class="size-4 accent-[var(--primary)]"/>
+				{ "On " + store.YearLabel(v.EditYear) }
+			</label>
+		}
+		@table.Cell(table.CellProps{Class: "px-3 py-2"}) {
+			<label class="flex cursor-pointer items-center gap-2 whitespace-nowrap text-sm">
+				<input type="checkbox" name="classroom" checked?={ s.InClassroom } class="size-4 accent-[var(--primary)]"/>
+				Added
+			</label>
+		}
+		if v.Nav.Selected == 0 {
+			@table.Cell()
+		}
+		@table.Cell(table.CellProps{Class: "px-3 py-2"}) {
+			<div class="flex justify-end gap-2">
+				@button.Button(button.Props{
+					Variant: button.VariantDefault,
+					Size:    button.SizeIconSm,
+					Attributes: templ.Attributes{
+						"hx-post":    v.URL("/admin/students/%d", s.ID),
+						"hx-include": "closest tr",
+						"hx-target":  "closest tr",
+						"hx-swap":    "outerHTML",
+						"aria-label": "Save",
+					},
+				}) {
 					@icon.Check(icon.Props{Size: 15})
-				</button>
-				<button
-					type="button"
-					hx-get={ v.URL("/admin/students/%d/row", s.ID) }
-					hx-target="closest tr"
-					hx-swap="outerHTML"
-					aria-label="Cancel"
-					class="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-				>
+				}
+				@button.Button(button.Props{
+					Variant: button.VariantOutline,
+					Size:    button.SizeIconSm,
+					Attributes: templ.Attributes{
+						"hx-get":     v.URL("/admin/students/%d/row", s.ID),
+						"hx-target":  "closest tr",
+						"hx-swap":    "outerHTML",
+						"aria-label": "Cancel",
+					},
+				}) {
 					@icon.X(icon.Props{Size: 15})
-				</button>
+				}
 			</div>
-		</td>
-	</tr>
+		}
+	}
 }
 
 templ newStudentRow() {
 	<div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_6rem] gap-2">
-		<input name="new_first" placeholder="First" aria-label="First name" autocomplete="off" class={ inputClass }/>
-		<input name="new_last" placeholder="Last" aria-label="Last name" autocomplete="off" class={ inputClass }/>
-		<select name="new_grade" aria-label="Grade" class={ inputClass }>
+		@input.Input(input.Props{
+			Name:        "new_first",
+			Placeholder: "First",
+			Attributes:  templ.Attributes{"aria-label": "First name", "autocomplete": "off"},
+		})
+		@input.Input(input.Props{
+			Name:        "new_last",
+			Placeholder: "Last",
+			Attributes:  templ.Attributes{"aria-label": "Last name", "autocomplete": "off"},
+		})
+		<select name="new_grade" aria-label="Grade" class={ selectClass }>
 			<option value="">Grade</option>
 			for g := 5; g <= 12; g++ {
 				<option value={ fmt.Sprint(g) }>{ fmt.Sprint(g) }</option>
@@ -678,28 +990,37 @@ templ newStudentRow() {
 
 templ classroomReminder(need []store.Student, back string) {
 	if len(need) > 0 {
-		<div data-classroom-list class="mb-6 rounded-lg border border-primary/40 bg-primary/5 px-4 py-3">
-			<div class="mb-2 flex items-center gap-2 text-sm font-semibold">
-				@icon.GraduationCap(icon.Props{Size: 16})
+		@alert.Alert(alert.Props{
+			Class:      "mb-6 border-primary/40 bg-primary/5",
+			Attributes: templ.Attributes{"data-classroom-list": ""},
+		}) {
+			@icon.GraduationCap(icon.Props{Size: 16})
+			@alert.Title() {
 				Add to Google Classroom
-			</div>
-			<ul class="space-y-1.5">
-				for _, s := range need {
-					<li class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" data-classroom-item>
-						<span class="font-medium">{ s.Name() }</span>
-						if s.Grade > 0 {
-							<span class="text-muted-foreground">{ fmt.Sprintf("grade %d", s.Grade) }</span>
-						}
-						<form method="post" action={ templ.SafeURL(fmt.Sprintf("/admin/students/%d/classroom", s.ID)) } hx-post={ fmt.Sprintf("/admin/students/%d/classroom", s.ID) } hx-target="closest li" hx-swap="delete">
-							<input type="hidden" name="back" value={ back }/>
-							@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeXs, Type: button.TypeSubmit}) {
-								@icon.Check(icon.Props{Size: 12})
-								Added
-							}
-						</form>
-					</li>
-				}
-			</ul>
-		</div>
+			}
+			@alert.Description(alert.DescriptionProps{Class: "mt-2 text-foreground"}) {
+				<ul class="space-y-2">
+					for _, s := range need {
+						<li class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border/60 bg-background/50 px-3 py-1.5 text-sm" data-classroom-item>
+							<div class="flex flex-wrap items-center gap-2">
+								<span class="font-medium">{ s.Name() }</span>
+								if s.Grade > 0 {
+									@badge.Badge(badge.Props{Variant: badge.VariantSecondary}) {
+										{ fmt.Sprintf("Grade %d", s.Grade) }
+									}
+								}
+							</div>
+							<form method="post" action={ templ.SafeURL(fmt.Sprintf("/admin/students/%d/classroom", s.ID)) } hx-post={ fmt.Sprintf("/admin/students/%d/classroom", s.ID) } hx-target="closest li" hx-swap="delete">
+								<input type="hidden" name="back" value={ back }/>
+								@button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeXs, Type: button.TypeSubmit}) {
+									@icon.Check(icon.Props{Size: 12})
+									Mark added
+								}
+							</form>
+						</li>
+					}
+				</ul>
+			}
+		}
 	}
 }

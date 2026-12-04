@@ -49,7 +49,7 @@ templ header(n Nav) {
 				<img src="/assets/favicon.png" alt="" class="size-9 rounded-md"/>
 				<span class="text-lg font-bold tracking-tight text-primary">Cadott Programming Club</span>
 			</a>
-			<nav class="-mx-2 flex flex-wrap items-center">
+			<nav class="flex flex-wrap items-center gap-1.5 sm:gap-2">
 				@navLink("/students/", "Students")
 				@navLink("/2026-27/", "Lessons")
 				@navLink("/games/", "Games")
@@ -59,7 +59,8 @@ templ header(n Nav) {
 					Facebook
 				}
 				if email := Account(ctx); email != "" {
-					<div class="flex min-w-0 items-center gap-2 px-2">
+					@separator.Separator(separator.Props{Orientation: separator.OrientationVertical, Class: "mx-1 hidden h-5 sm:block"})
+					<div class="flex min-w-0 items-center gap-2.5">
 						<span class="break-all text-sm text-muted-foreground"><span class="sr-only">Signed in as </span>{ email }</span>
 						<form method="post" action="/auth/logout">
 							@button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeSm, Type: button.TypeSubmit}) {
