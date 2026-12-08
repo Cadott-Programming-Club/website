@@ -26,6 +26,7 @@ templ adminShell(active string) {
 		<div class="border-b bg-card/50">
 			<nav aria-label="Admin sections" class="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-2.5">
 				@adminTab("/admin", "Attendance", active == "meetings", icon.ClipboardCheck(icon.Props{Size: 15}))
+				@adminTab("/admin/meetings", "Past attendance", active == "history", icon.Calendar(icon.Props{Size: 15}))
 				@adminTab("/admin/leaderboard", "Leaderboard", active == "leaders", icon.Trophy(icon.Props{Size: 15}))
 				@adminTab("/admin/students", "Students", active == "students", icon.Users(icon.Props{Size: 15}))
 			</nav>
@@ -236,7 +237,141 @@ templ AdminHome(d Dashboard, need []store.Student, nav YearNav) {
 					</table>
 				</div>
 			}
-			<p class="mt-3 text-xs text-muted-foreground">Click a date to edit it. After { fmt.Sprint(RecentCount) } meetings the boxes show the latest { fmt.Sprint(RecentCount) } and a whole-year strip appears.</p>
+			<p class="mt-3 text-xs text-muted-foreground">
+				Click a date to edit it, or browse <a href="/admin/meetings" class="text-primary underline-offset-4 hover:underline">all past attendance records</a>. After { fmt.Sprint(RecentCount) } meetings the boxes show the latest { fmt.Sprint(RecentCount) } and a whole-year strip appears.
+			</p>
+		}
+	}
+}
+
+templ MeetingsList(ms []store.Meeting, nav YearNav) {
+	@adminShell("history") {
+		<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+			<div>
+				<h1 class="text-2xl font-bold tracking-tight sm:text-3xl">Past attendance</h1>
+				<p class="mt-1 text-sm text-muted-foreground">
+					if len(ms) == 1 {
+						{ fmt.Sprintf("1 meeting in %s.", nav.Label()) }
+					} else {
+						{ fmt.Sprintf("%d meetings in %s.", len(ms), nav.Label()) }
+					}
+				</p>
+			</div>
+			<div class="flex flex-wrap items-center gap-3">
+				@YearFilter(nav)
+				@button.Button(button.Props{Size: button.SizeSm, Href: "/admin/meetings/new"}) {
+					@icon.ClipboardCheck(icon.Props{Size: 14})
+					Take attendance
+				}
+			</div>
+		</div>
+		if len(ms) == 0 {
+			@empty.Empty(empty.Props{Class: "border"}) {
+				@empty.Header() {
+					@empty.Media(empty.MediaProps{Variant: empty.MediaVariantIcon}) {
+						@icon.Calendar(icon.Props{Size: 24})
+					}
+					@empty.Title() {
+						No past attendance yet
+					}
+					@empty.Description() {
+						No meetings have been recorded for { nav.Label() } yet.
+					}
+				}
+				@empty.Content() {
+					@button.Button(button.Props{Size: button.SizeSm, Href: "/admin/meetings/new"}) {
+						@icon.ClipboardCheck(icon.Props{Size: 14})
+						Take attendance
+					}
+				}
+			}
+		} else {
+			@card.Card(card.Props{Class: "py-0"}) {
+				@table.Table() {
+					@table.Header() {
+						@table.Row(table.RowProps{Class: "hover:bg-transparent"}) {
+							@table.Head(table.HeadProps{Class: "px-4 text-xs text-muted-foreground"}) {
+								Date
+							}
+							@table.Head(table.HeadProps{Class: "px-3 text-xs text-muted-foreground"}) {
+								Session
+							}
+							@table.Head(table.HeadProps{Class: "w-24 px-3 text-right text-xs text-muted-foreground"}) {
+								Present
+							}
+							@table.Head(table.HeadProps{Class: "hidden px-3 text-xs text-muted-foreground sm:table-cell"}) {
+								Taken by
+							}
+							@table.Head(table.HeadProps{Class: "hidden px-3 text-xs text-muted-foreground md:table-cell"}) {
+								Notes
+							}
+							@table.Head(table.HeadProps{Class: "px-4 text-right text-xs text-muted-foreground"}) {
+								Actions
+							}
+						}
+					}
+					@table.Body() {
+						for _, m := range ms {
+							@table.Row() {
+								@table.Cell(table.CellProps{Class: "px-4 py-3 font-medium tabular-nums"}) {
+									<div>{ m.Day().Format("Mon, Jan 2, 2006") }</div>
+									<div class="text-xs font-normal text-muted-foreground">{ timeRange(m) } PM</div>
+								}
+								@table.Cell(table.CellProps{Class: "px-3 py-3"}) {
+									if m.Resource() {
+										@badge.Badge(badge.Props{Variant: badge.VariantOutline, Class: "border-primary/40 bg-primary/10 text-primary"}) {
+											{ m.SessionLabel() }
+										}
+									} else {
+										@badge.Badge(badge.Props{Variant: badge.VariantSecondary}) {
+											{ m.SessionLabel() }
+										}
+									}
+								}
+								@table.Cell(table.CellProps{Class: "px-3 py-3 text-right font-semibold tabular-nums"}) {
+									{ fmt.Sprint(m.Present) }
+								}
+								@table.Cell(table.CellProps{Class: "hidden px-3 py-3 text-muted-foreground sm:table-cell"}) {
+									if m.TakenBy != "" {
+										{ m.TakenBy }
+									} else {
+										<span>-</span>
+									}
+								}
+								@table.Cell(table.CellProps{Class: "hidden max-w-xs truncate px-3 py-3 text-muted-foreground md:table-cell"}) {
+									if m.Notes != "" {
+										<span title={ m.Notes }>{ m.Notes }</span>
+									} else {
+										<span>-</span>
+									}
+								}
+								@table.Cell(table.CellProps{Class: "px-4 py-3 text-right"}) {
+									<div class="flex justify-end gap-2">
+										if m.Resource() {
+											@button.Button(button.Props{
+												Variant: button.VariantOutline,
+												Size:    button.SizeSm,
+												Href:    fmt.Sprintf("/admin/meetings/%d/email", m.ID),
+											}) {
+												@icon.Mail(icon.Props{Size: 14})
+												Email Amber
+											}
+										}
+										@button.Button(button.Props{
+											Variant: button.VariantSecondary,
+											Size:    button.SizeSm,
+											Href:    fmt.Sprintf("/admin/meetings/%d", m.ID),
+										}) {
+											@icon.Pencil(icon.Props{Size: 14})
+											Edit
+										}
+									</div>
+								}
+							}
+						}
+					}
+				}
+			}
 		}
 	}
 }

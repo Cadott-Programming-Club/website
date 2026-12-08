@@ -30,6 +30,7 @@ type admin struct {
 func (ad *admin) routes(mux *http.ServeMux, a *auth) {
 	h := func(pattern string, fn http.HandlerFunc) { mux.Handle(pattern, a.require(fn)) }
 	h("GET /admin", ad.home)
+	h("GET /admin/meetings", ad.meetings)
 	h("GET /admin/meetings/new", ad.newMeeting)
 	h("POST /admin/meetings", ad.createMeeting)
 	h("GET /admin/meetings/{id}", ad.editMeeting)
@@ -128,6 +129,20 @@ func (ad *admin) home(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	render(w, r, pages.AdminHome(d, need, nav))
+}
+
+func (ad *admin) meetings(w http.ResponseWriter, r *http.Request) {
+	nav, err := ad.yearNav(r, "/admin/meetings")
+	if err != nil {
+		ad.fail(w, err)
+		return
+	}
+	ms, err := ad.store.Meetings(r.Context(), nav.Selected)
+	if err != nil {
+		ad.fail(w, err)
+		return
+	}
+	render(w, r, pages.MeetingsList(ms, nav))
 }
 
 func sessionTimes(date, session string) (string, string, error) {

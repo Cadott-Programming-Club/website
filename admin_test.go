@@ -2,9 +2,12 @@ package main
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"website/store"
 )
@@ -75,5 +78,62 @@ func TestNewStudents(t *testing.T) {
 	})
 	if len(got) != 2 || got[0] != (newStudent{"Jordan", "Smith", 7}) || got[1] != (newStudent{"Sam", "", 8}) {
 		t.Fatalf("newStudents = %+v", got)
+	}
+}
+
+func TestMeetingsListPage(t *testing.T) {
+	ctx := context.Background()
+	st, err := store.Open(ctx, filepath.Join(t.TempDir(), "t.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+
+	sid, err := st.UpsertStudent(ctx, "Ada", "Lovelace", 7, 2026)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resID, err := st.SaveMeeting(ctx, store.Meeting{
+		Date:      "2026-11-10", // Tuesday
+		StartTime: "15:00",
+		EndTime:   "15:30",
+		TakenBy:   "Grace Hopper",
+	}, []int64{sid})
+	if err != nil {
+		t.Fatal(err)
+	}
+	afterID, err := st.SaveMeeting(ctx, store.Meeting{
+		Date:      "2026-11-12", // Thursday
+		StartTime: "15:30",
+		EndTime:   "17:30",
+		TakenBy:   "Grace Hopper",
+	}, []int64{sid})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ad := &admin{store: st, loc: time.UTC}
+	a := &auth{devUser: "advisor@example.test", allowed: []string{"advisor@example.test"}}
+	mux := http.NewServeMux()
+	ad.routes(mux, a)
+
+	w := httptest.NewRecorder()
+	a.withAccount(mux).ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/admin/meetings?year=2026", nil))
+	if w.Code != http.StatusOK {
+		t.Fatalf("status = %d, body = %s", w.Code, w.Body.String())
+	}
+	body := w.Body.String()
+	for _, want := range []string{
+		"Past attendance",
+		"/admin/meetings/1",
+		"/admin/meetings/2",
+		"/admin/meetings/1/email",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("meetings page missing %q (resID=%d afterID=%d)", want, resID, afterID)
+		}
+	}
+	if strings.Contains(body, "/admin/meetings/2/email") {
+		t.Errorf("non-resource meeting should not have an Email Amber link")
 	}
 }
