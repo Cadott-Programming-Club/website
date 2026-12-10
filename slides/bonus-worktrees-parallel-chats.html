@@ -408,7 +408,32 @@ body.show-notes .notes-panel { display: block; }
 </div>
 </section>
 
-<!-- SLIDE 11: 5-MINUTE MISSION -->
+<!-- SLIDE 11: BOSS LEVEL — ANTIGRAVITY /SWARM -->
+<section class="slide" aria-label="Boss level: Antigravity /swarm">
+<aside class="notes" data-time="3 min"><ul><li><strong>Unlock the boss move:</strong> Antigravity also has a built-in <code>/swarm</code> command! Instead of you opening and managing every chat yourself, you talk to ONE <strong>coordinator</strong>, and it spins up a whole team of parallel workers (each in its own isolated workspace/worktree) plus a <strong>verifier</strong> to test their code on a shared message board.</li><li><strong>Best practice — Plan &amp; Approve first:</strong> Never launch a blind swarm. First ask Antigravity to recommend features, pick the ones you actually want, then trigger <code>/swarm</code> with clear ownership so workers don't edit the same file.</li><li><strong>Connect to our AI Usage lesson:</strong> Remind students that <code>/swarm</code> is <strong>quota-heavy</strong> because every worker uses tokens — keep the swarm lean (one worker per independent feature + a verifier) rather than spawning 15 workers for one tiny tweak!</li></ul></aside>
+<div class="eyebrow">Boss level · antigravity /swarm</div>
+<h2>Let Antigravity run the <em>whole team</em> with <code>/swarm</code></h2>
+<div class="cols">
+  <div class="panel top-cyan">
+    <h3>How <code>/swarm</code> works</h3>
+    <ul class="tight">
+      <li>You talk to <strong>1 Coordinator</strong> — it spawns parallel <strong>Workers</strong>, each in its own chat &amp; isolated workspace.</li>
+      <li>Workers collaborate on a <strong>shared message board</strong> and a <strong>Verifier</strong> tests their work before merging.</li>
+      <li><strong>Best practice:</strong> Keep it lean — 1 worker per independent feature (remember: every worker uses tokens!).</li>
+    </ul>
+  </div>
+  <div class="panel top-good">
+    <h3>The 2-step pro prompt</h3>
+    <p class="small muted">Step 1 — Brainstorm &amp; approve first:</p>
+    <div class="cmd">"Recommend 5 cool new features for my game. Wait for me to approve them."</div>
+    <p class="small muted">Step 2 — Unleash the swarm:</p>
+    <div class="cmd">"/swarm Build all approved features in parallel — use worktrees or a swarm, whichever is most efficient, and verify them before merging to main."</div>
+  </div>
+</div>
+<p class="callout">Manual worktrees = <em>you</em> direct each chat. <code>/swarm</code> = Antigravity coordinates a whole team for you!</p>
+</section>
+
+<!-- SLIDE 12: 5-MINUTE MISSION -->
 <section class="slide" aria-label="5-minute parallel worktree mission">
 <aside class="notes" data-time="5 min"><ul><li><strong>Hands-on mission:</strong> Have every student try running 2 parallel chats with worktrees right now on their own game!</li><li>Walk the room and check: (1) Did they pick two distinct features? (2) Did they ask Antigravity to use a <strong>worktree</strong> for each chat? (3) Are they switching back and forth instead of walking away?</li><li>Celebrate the first student who successfully commits and merges BOTH worktrees into <code>main</code> and plays their game with both new features working together!</li></ul></aside>
 <div class="eyebrow">Today's mission · try it right now</div>
@@ -421,12 +446,12 @@ body.show-notes .notes-panel { display: block; }
 </ol>
 </section>
 
-<!-- SLIDE 12: FINALE — SCALE TO DOZENS -->
+<!-- SLIDE 13: FINALE — SCALE TO DOZENS -->
 <section class="slide" aria-label="Scale up to dozens of worktrees and chats">
-<aside class="notes" data-time="1 min"><ul><li><strong>Mic-drop finish:</strong> Remind them that 2 chats is just the warm-up!</li><li>There is no limit at 2 or 3 — once you know worktrees, you can spin up <strong>dozens of worktrees and chats</strong> and build <strong>tons of features in parallel</strong>, like running your own full game studio from one laptop!</li></ul></aside>
+<aside class="notes" data-time="1 min"><ul><li><strong>Mic-drop finish:</strong> Remind them that 2 chats is just the warm-up!</li><li>There is no limit at 2 or 3 — once you know worktrees (and <code>/swarm</code>), you can spin up <strong>dozens of worktrees and chats</strong> and build <strong>tons of features in parallel</strong>, like running your own full game studio from one laptop!</li></ul></aside>
 <div class="eyebrow">The big picture · no speed limit</div>
 <h2>2 chats is just the start — run <em>dozens</em> in parallel</h2>
-<p class="lede" style="max-width:46ch">Once you know worktrees, you aren't stuck at 2 or 3 chats. You can spin up <strong>dozens of worktrees &amp; chats</strong> and add <strong>tons of features in parallel</strong> — like running a whole game studio from one laptop.</p>
+<p class="lede" style="max-width:46ch">Once you know worktrees and <code>/swarm</code>, you aren't stuck at 2 or 3 chats. You can spin up <strong>dozens of worktrees &amp; chats</strong> and add <strong>tons of features in parallel</strong> — like running a whole game studio from one laptop.</p>
 <div class="plan" style="gap:12px">
   <span><strong>wt-01</strong> Jetpack</span>
   <span><strong>wt-02</strong> Boss AI</span>
