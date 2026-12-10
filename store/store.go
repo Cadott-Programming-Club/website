@@ -89,6 +89,16 @@ const yearExpr = `(CAST(substr(%[1]s, 1, 4) AS INTEGER) - (CAST(substr(%[1]s, 6,
 
 func (s Student) Name() string { return s.FirstName + " " + s.LastName }
 
+func (s Student) LastFirst() string {
+	if s.LastName == "" {
+		return s.FirstName
+	}
+	if s.FirstName == "" {
+		return s.LastName
+	}
+	return s.LastName + ", " + s.FirstName
+}
+
 func (s Student) GradeLabel() string {
 	if s.Grade == 0 {
 		return ""

@@ -137,3 +137,53 @@ func TestMeetingsListPage(t *testing.T) {
 		t.Errorf("non-resource meeting should not have an Email Amber link")
 	}
 }
+
+func TestMeetingFormLastFirstSortedAndFilter(t *testing.T) {
+	ctx := context.Background()
+	st, err := store.Open(ctx, filepath.Join(t.TempDir(), "t.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+
+	for _, s := range []struct {
+		first, last string
+		grade       int
+	}{
+		{"Alan", "Turing", 8},
+		{"Zoe", "Adams", 7},
+		{"Ada", "Lovelace", 7},
+		{"Ben", "Adams", 6},
+	} {
+		if _, err := st.UpsertStudent(ctx, s.first, s.last, s.grade, 2026); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	ad := &admin{store: st, loc: time.UTC}
+	a := &auth{devUser: "advisor@example.test", allowed: []string{"advisor@example.test"}}
+	mux := http.NewServeMux()
+	ad.routes(mux, a)
+
+	w := httptest.NewRecorder()
+	a.withAccount(mux).ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/admin/meetings/new?date=2026-11-10&session=resource", nil))
+	if w.Code != http.StatusOK {
+		t.Fatalf("status = %d, body = %s", w.Code, w.Body.String())
+	}
+	body := w.Body.String()
+	if !strings.Contains(body, "data-student-filter") {
+		t.Errorf("meeting form missing student filter input")
+	}
+	wantOrder := []string{"Adams, Ben", "Adams, Zoe", "Lovelace, Ada", "Turing, Alan"}
+	prev := -1
+	for _, name := range wantOrder {
+		idx := strings.Index(body, name)
+		if idx == -1 {
+			t.Fatalf("meeting form missing %q", name)
+		}
+		if idx <= prev {
+			t.Errorf("%q appeared out of last-name order (idx=%d <= prev=%d)", name, idx, prev)
+		}
+		prev = idx
+	}
+}

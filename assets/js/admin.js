@@ -97,9 +97,71 @@ document.addEventListener("click", (event) => {
 	}
 	updateSession();
 	form.addEventListener("change", updateSession);
-	form.addEventListener("input", save);
+	form.addEventListener("input", (e) => { if (!e.target.matches("[data-student-filter]")) save(); });
 	form.addEventListener("change", save);
 	form.addEventListener("click", (e) => { if (e.target.closest("[data-new-add]")) setTimeout(save); });
+
+	const filterInput = form.querySelector("[data-student-filter]");
+	if (filterInput) {
+		const cards = Array.from(form.querySelectorAll("[data-student-card]"));
+		const otherDetails = form.querySelector("[data-other-years]");
+		const emptyState = form.querySelector("[data-filter-empty]");
+		const clearButtons = form.querySelectorAll("[data-student-filter-clear]");
+		const clearIconBtn = filterInput.parentElement?.querySelector("[data-student-filter-clear]");
+		let wasOtherOpen = otherDetails ? otherDetails.open : false;
+		let filtering = false;
+
+		const applyFilter = () => {
+			const query = filterInput.value.trim().toLowerCase().replaceAll(",", " ");
+			const tokens = query ? query.split(/\s+/) : [];
+			const active = tokens.length > 0;
+			if (active && !filtering && otherDetails) wasOtherOpen = otherDetails.open;
+			filtering = active;
+
+			if (clearIconBtn) clearIconBtn.classList.toggle("hidden", !active);
+
+			let totalMatches = 0;
+			let otherMatches = 0;
+			cards.forEach((card) => {
+				const haystack = card.dataset.studentSearch || "";
+				const match = tokens.every((t) => haystack.includes(t));
+				card.classList.toggle("hidden", !match);
+				if (match) {
+					totalMatches++;
+					if (otherDetails && otherDetails.contains(card)) otherMatches++;
+				}
+			});
+
+			if (otherDetails) {
+				if (active) {
+					otherDetails.classList.toggle("hidden", otherMatches === 0);
+					if (otherMatches > 0) otherDetails.open = true;
+				} else {
+					otherDetails.classList.remove("hidden");
+					otherDetails.open = wasOtherOpen || Boolean(otherDetails.querySelector("[data-present]:checked"));
+				}
+			}
+			if (emptyState) emptyState.classList.toggle("hidden", !active || totalMatches > 0);
+		};
+
+		filterInput.addEventListener("input", applyFilter);
+		filterInput.addEventListener("keydown", (event) => {
+			if (event.key === "Enter") {
+				event.preventDefault();
+			} else if (event.key === "Escape" && filterInput.value !== "") {
+				event.preventDefault();
+				filterInput.value = "";
+				applyFilter();
+			}
+		});
+		clearButtons.forEach((btn) => {
+			btn.addEventListener("click", () => {
+				filterInput.value = "";
+				applyFilter();
+				filterInput.focus();
+			});
+		});
+	}
 })();
 
 document.addEventListener("keydown", (event) => {

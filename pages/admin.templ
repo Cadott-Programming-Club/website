@@ -2,6 +2,7 @@ package pages
 
 import (
 	"fmt"
+	"strings"
 	"time"
 	"website/components/alert"
 	"website/components/alertdialog"
@@ -663,14 +664,40 @@ templ MeetingForm(m store.Meeting, sts, others []store.Student, present map[int6
 				}
 			}
 			<div class="space-y-3">
-				<h2 class="text-base font-semibold">{ "Who's here? Tap each student on the " + year + " roster." }</h2>
+				<div class="flex flex-wrap items-center justify-between gap-3">
+					<h2 class="text-base font-semibold">{ "Who's here? Tap each student on the " + year + " roster." }</h2>
+					<div class="relative w-full sm:w-72">
+						<span class="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground">
+							@icon.Search(icon.Props{Size: 15})
+						</span>
+						@input.Input(input.Props{
+							ID:          "student-filter",
+							Type:        "text",
+							Placeholder: "Filter students...",
+							Class:       "pl-8 pr-8",
+							Attributes: templ.Attributes{
+								"data-student-filter": "",
+								"aria-label":          "Filter students",
+								"autocomplete":        "off",
+							},
+						})
+						<button
+							type="button"
+							data-student-filter-clear
+							aria-label="Clear filter"
+							class="hidden absolute top-1/2 right-2 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground transition-colors hover:text-foreground"
+						>
+							@icon.X(icon.Props{Size: 14})
+						</button>
+					</div>
+				</div>
 				<div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
 					for _, s := range sts {
 						@presentCard(s, present[s.ID])
 					}
 				</div>
 				if len(others) > 0 {
-					<details class="pt-2" open?={ anyPresent(others, present) }>
+					<details data-other-years class="pt-2" open?={ anyPresent(others, present) }>
 						<summary class="cursor-pointer text-sm font-medium text-muted-foreground hover:text-foreground">{ fmt.Sprintf("Students from other years (%d)", len(others)) }</summary>
 						<p class="mt-2 mb-3 text-xs text-muted-foreground">{ "Checking someone here adds them to the " + year + " roster." }</p>
 						<div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
@@ -680,6 +707,10 @@ templ MeetingForm(m store.Meeting, sts, others []store.Student, present map[int6
 						</div>
 					</details>
 				}
+				<div data-filter-empty class="hidden rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
+					No students match your filter.
+					<button type="button" data-student-filter-clear class="ml-1 font-medium text-primary underline-offset-4 hover:underline">Clear filter</button>
+				</div>
 			</div>
 			<div class="grid gap-6 md:grid-cols-2">
 				<div class="space-y-3">
@@ -771,9 +802,13 @@ func formAction(m store.Meeting) string {
 }
 
 templ presentCard(s store.Student, on bool) {
-	<label class="flex cursor-pointer items-center gap-3 rounded-lg border bg-card px-4 py-3 transition-colors hover:bg-muted/40 has-checked:border-primary has-checked:bg-primary/10">
+	<label
+		data-student-card
+		data-student-search={ strings.ToLower(s.LastName + " " + s.FirstName) }
+		class="flex cursor-pointer items-center gap-3 rounded-lg border bg-card px-4 py-3 transition-colors hover:bg-muted/40 has-checked:border-primary has-checked:bg-primary/10"
+	>
 		<input type="checkbox" name="present" value={ fmt.Sprint(s.ID) } checked?={ on } data-present class="size-5 accent-[var(--primary)]"/>
-		<span class="flex-1 font-medium">{ s.Name() }</span>
+		<span class="flex-1 font-medium">{ s.LastFirst() }</span>
 		if s.Grade > 0 {
 			@badge.Badge(badge.Props{Variant: badge.VariantOutline, Class: "tabular-nums"}) {
 				{ fmt.Sprintf("Gr %d", s.Grade) }
