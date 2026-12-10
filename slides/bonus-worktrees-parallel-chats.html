@@ -375,42 +375,32 @@ body.show-notes .notes-panel { display: block; }
 <p class="callout">Golden rule: <em>1 chat = 1 clear feature = 1 worktree.</em></p>
 </section>
 
-<!-- SLIDE 10: QUIZ -->
-<section class="slide" aria-label="Did it stick quiz">
-<aside class="notes" data-time="2 min"><ul><li><strong>Do:</strong> Read each question out loud, have the room vote, then click the answer!</li><li>Answers: 1) Its own clean copy of your project folder (like a separate desk) tracked by Git. 2) They can overwrite each other's files and break your game. 3) Git reads both commits line-by-line and combines both features safely into <code>main</code>.</li></ul></aside>
-<div class="eyebrow">Quick check · vote, then click</div>
-<h2>Did it stick?</h2>
-<div class="quiz live">
-  <div>
-    <div class="q">1. What is a Git worktree?</div>
-    <div class="opts">
-      <button class="btn" data-ok="0">A plant you put next to your laptop</button>
-      <button class="btn" data-ok="1">A separate, clean copy of your project folder tracked by Git</button>
-      <button class="btn" data-ok="0">A way to delete your old game</button>
-    </div>
-  </div>
-  <div>
-    <div class="q">2. Why shouldn't you run two AI chats in the exact same folder at the same time?</div>
-    <div class="opts">
-      <button class="btn" data-ok="1">They can overwrite each other's edits and break your game</button>
-      <button class="btn" data-ok="0">Antigravity only allows one chat per day</button>
-      <button class="btn" data-ok="0">Your keyboard stops working</button>
-    </div>
-  </div>
-  <div>
-    <div class="q">3. Chat 1 and Chat 2 both added code to <code>player.gd</code> in separate worktrees. What happens when Git merges them?</div>
-    <div class="opts">
-      <button class="btn" data-ok="0">Git randomly deletes one of the features</button>
-      <button class="btn" data-ok="1">Git combines both changes safely into main</button>
-      <button class="btn" data-ok="0">You have to re-type the whole file by hand</button>
-    </div>
-  </div>
+<!-- SLIDE 10: SCALE TO DOZENS -->
+<section class="slide" aria-label="Scale up to dozens of worktrees and chats">
+<aside class="notes" data-time="2 min"><ul><li><strong>Bridge from Slide 9:</strong> Once you know how to pick clean, independent features, 2 or 3 chats is just the warm-up!</li><li>There is no speed limit — you can spin up <strong>dozens of worktrees and chats</strong> and build <strong>tons of features in parallel</strong>, like running your own full game studio from one laptop.</li><li><strong>Lead-in to Slide 11:</strong> Ask the room — "Wait: what if you want to build 6 or 12 features at once without managing every single chat by hand?"</li></ul></aside>
+<div class="eyebrow">Level up · no speed limit</div>
+<h2>2 chats is just the start — run <em>dozens</em> in parallel</h2>
+<p class="lede" style="max-width:46ch">Once you know worktrees, you aren't stuck at 2 or 3 chats. You can spin up <strong>dozens of worktrees &amp; chats</strong> and add <strong>tons of features in parallel</strong> — like running a whole game studio from one laptop.</p>
+<div class="plan" style="gap:12px">
+  <span><strong>wt-01</strong> Jetpack</span>
+  <span><strong>wt-02</strong> Boss AI</span>
+  <span><strong>wt-03</strong> Lava Level</span>
+  <span><strong>wt-04</strong> Shield</span>
+  <span><strong>wt-05</strong> Sound FX</span>
+  <span><strong>wt-06</strong> Pause Menu</span>
+  <span><strong>wt-07</strong> High Scores</span>
+  <span><strong>wt-08</strong> Particle Trails</span>
+  <span><strong>wt-09</strong> Shop &amp; Coins</span>
+  <span><strong>wt-10</strong> Skins</span>
+  <span><strong>wt-11</strong> Achievements</span>
+  <span><strong>wt-12+</strong> Your next big idea...</span>
 </div>
+<p class="callout" style="margin-top:auto">Each worktree stays safe, Git merges them all into <em>main</em> — and next, let's see how Antigravity can run a whole team for you!</p>
 </section>
 
 <!-- SLIDE 11: BOSS LEVEL — ANTIGRAVITY /SWARM -->
 <section class="slide" aria-label="Boss level: Antigravity /swarm">
-<aside class="notes" data-time="3 min"><ul><li><strong>Unlock the boss move:</strong> Antigravity also has a built-in <code>/swarm</code> command! Instead of you opening and managing every chat yourself, you talk to ONE <strong>coordinator</strong>, and it spins up a whole team of parallel workers (each in its own isolated workspace/worktree) plus a <strong>verifier</strong> to test their code on a shared message board.</li><li><strong>Best practice — Plan &amp; Approve first:</strong> Never launch a blind swarm. First ask Antigravity to recommend features, pick the ones you actually want, then trigger <code>/swarm</code> with clear ownership so workers don't edit the same file.</li><li><strong>Connect to our AI Usage lesson:</strong> Remind students that <code>/swarm</code> is <strong>quota-heavy</strong> because every worker uses tokens — keep the swarm lean (one worker per independent feature + a verifier) rather than spawning 15 workers for one tiny tweak!</li></ul></aside>
+<aside class="notes" data-time="3 min"><ul><li><strong>Bridge from Slide 10:</strong> Want to build a whole list of features without opening and managing every chat yourself? That's what Antigravity's <code>/swarm</code> command is for!</li><li>Instead of you juggling every chat, you talk to ONE <strong>coordinator</strong>, and it spins up a whole team of parallel workers (each in its own isolated workspace/worktree) plus a <strong>verifier</strong> to test their code on a shared message board.</li><li><strong>Best practice — Plan &amp; Approve first:</strong> Never launch a blind swarm. First ask Antigravity to recommend features, approve the ones you actually want, then trigger <code>/swarm</code> with clear ownership.</li><li><strong>Connect to our AI Usage lesson:</strong> Remind students that <code>/swarm</code> is <strong>quota-heavy</strong> because every worker uses tokens — keep the swarm lean (1 worker per independent feature + a verifier)!</li></ul></aside>
 <div class="eyebrow">Boss level · antigravity /swarm</div>
 <h2>Let Antigravity run the <em>whole team</em> with <code>/swarm</code></h2>
 <div class="cols">
@@ -433,40 +423,50 @@ body.show-notes .notes-panel { display: block; }
 <p class="callout">Manual worktrees = <em>you</em> direct each chat. <code>/swarm</code> = Antigravity coordinates a whole team for you!</p>
 </section>
 
-<!-- SLIDE 12: 5-MINUTE MISSION -->
-<section class="slide" aria-label="5-minute parallel worktree mission">
-<aside class="notes" data-time="5 min"><ul><li><strong>Hands-on mission:</strong> Have every student try running 2 parallel chats with worktrees right now on their own game!</li><li>Walk the room and check: (1) Did they pick two distinct features? (2) Did they ask Antigravity to use a <strong>worktree</strong> for each chat? (3) Are they switching back and forth instead of walking away?</li><li>Celebrate the first student who successfully commits and merges BOTH worktrees into <code>main</code> and plays their game with both new features working together!</li></ul></aside>
-<div class="eyebrow">Today's mission · try it right now</div>
-<h2>Mission: ship <em>2 features at once</em></h2>
-<ol class="steps">
-  <li><div><strong>Pick 2 separate features for your game.</strong><small>Example: a new power-up or enemy in Chat 1, and sound effects or a menu screen in Chat 2.</small></div></li>
-  <li><div><strong>Start Chat 1 in Antigravity using a worktree.</strong><small>Tell Antigravity: <code>"Create a worktree for [feature-1] and build..."</code></small></div></li>
-  <li><div><strong>Immediately open Chat 2 in a second worktree.</strong><small>Don't walk away! Tell Chat 2: <code>"Create a worktree for [feature-2] and build..."</code></small></div></li>
-  <li><div><strong>Test, commit, and merge both into <code>main</code>!</strong><small>Play your game and show a neighbor BOTH features working together — built in half the time!</small></div></li>
-</ol>
+<!-- SLIDE 12: QUIZ -->
+<section class="slide" aria-label="Did it stick quiz">
+<aside class="notes" data-time="2 min"><ul><li><strong>Do:</strong> Read each question out loud, have the room vote, then click the answer! Now this checks everything they just learned — worktrees, Git merging, and <code>/swarm</code>.</li><li>Answers: 1) Its own clean copy of your project folder (like a separate desk) tracked by Git. 2) Git reads both commits line-by-line and combines both features safely into <code>main</code>. 3) Ask Antigravity to recommend features and approve your list first, then launch <code>/swarm</code>!</li></ul></aside>
+<div class="eyebrow">Quick check · vote, then click</div>
+<h2>Did it stick?</h2>
+<div class="quiz live">
+  <div>
+    <div class="q">1. What is a Git worktree?</div>
+    <div class="opts">
+      <button class="btn" data-ok="0">A plant you put next to your laptop</button>
+      <button class="btn" data-ok="1">A separate, clean copy of your project folder tracked by Git</button>
+      <button class="btn" data-ok="0">A way to delete your old game</button>
+    </div>
+  </div>
+  <div>
+    <div class="q">2. Chat 1 and Chat 2 both added code to <code>player.gd</code> in separate worktrees. What happens when Git merges them?</div>
+    <div class="opts">
+      <button class="btn" data-ok="0">Git randomly deletes one of the features</button>
+      <button class="btn" data-ok="1">Git combines both changes safely into main</button>
+      <button class="btn" data-ok="0">You have to re-type the whole file by hand</button>
+    </div>
+  </div>
+  <div>
+    <div class="q">3. What's the smartest way to launch an Antigravity <code>/swarm</code> for new game features?</div>
+    <div class="opts">
+      <button class="btn" data-ok="0">Spawn 30 random workers with no plan</button>
+      <button class="btn" data-ok="1">Have Antigravity recommend features, approve your list, then launch <code>/swarm</code></button>
+      <button class="btn" data-ok="0">Put every worker in the exact same folder and hope for the best</button>
+    </div>
+  </div>
+</div>
 </section>
 
-<!-- SLIDE 13: FINALE — SCALE TO DOZENS -->
-<section class="slide" aria-label="Scale up to dozens of worktrees and chats">
-<aside class="notes" data-time="1 min"><ul><li><strong>Mic-drop finish:</strong> Remind them that 2 chats is just the warm-up!</li><li>There is no limit at 2 or 3 — once you know worktrees (and <code>/swarm</code>), you can spin up <strong>dozens of worktrees and chats</strong> and build <strong>tons of features in parallel</strong>, like running your own full game studio from one laptop!</li></ul></aside>
-<div class="eyebrow">The big picture · no speed limit</div>
-<h2>2 chats is just the start — run <em>dozens</em> in parallel</h2>
-<p class="lede" style="max-width:46ch">Once you know worktrees and <code>/swarm</code>, you aren't stuck at 2 or 3 chats. You can spin up <strong>dozens of worktrees &amp; chats</strong> and add <strong>tons of features in parallel</strong> — like running a whole game studio from one laptop.</p>
-<div class="plan" style="gap:12px">
-  <span><strong>wt-01</strong> Jetpack</span>
-  <span><strong>wt-02</strong> Boss AI</span>
-  <span><strong>wt-03</strong> Lava Level</span>
-  <span><strong>wt-04</strong> Shield</span>
-  <span><strong>wt-05</strong> Sound FX</span>
-  <span><strong>wt-06</strong> Pause Menu</span>
-  <span><strong>wt-07</strong> High Scores</span>
-  <span><strong>wt-08</strong> Particle Trails</span>
-  <span><strong>wt-09</strong> Shop &amp; Coins</span>
-  <span><strong>wt-10</strong> Skins</span>
-  <span><strong>wt-11</strong> Achievements</span>
-  <span><strong>wt-12+</strong> Your next big idea...</span>
-</div>
-<p class="callout" style="margin-top:auto">Each worktree stays safe, Git merges them all into <em>main</em>, and you ship <em>tons of features</em> at the same time!</p>
+<!-- SLIDE 13: TODAY'S MISSION -->
+<section class="slide" aria-label="Today's parallel worktree and swarm mission">
+<aside class="notes" data-time="5 min"><ul><li><strong>Hands-on mission:</strong> Now they open their laptops and put it into action right away!</li><li>Start with 2 parallel worktree chats so they feel the rhythm of bouncing between chats and merging into <code>main</code> — and once that clicks, try scaling up to more worktrees or running the Recommend → Approve → <code>/swarm</code> flow!</li><li>Celebrate the first student who commits and merges multiple parallel features into <code>main</code> and plays their upgraded game!</li></ul></aside>
+<div class="eyebrow">Today's mission · try it right now</div>
+<h2>Mission: ship <em>multiple features at once</em></h2>
+<ol class="steps">
+  <li><div><strong>Pick 2 separate features for your game</strong> (or ask Antigravity to recommend a list!).<small>Example: a new power-up or enemy in Chat 1, and sound effects or a pause menu in Chat 2.</small></div></li>
+  <li><div><strong>Launch Chat 1 &amp; Chat 2 in their own worktrees.</strong><small>Tell each chat: <code>"Create a worktree for [feature] and build..."</code> — don't walk away, bounce between them!</small></div></li>
+  <li><div><strong>Test, commit, and merge both into <code>main</code>.</strong><small>Play your game and show a neighbor BOTH features working together — built in half the time!</small></div></li>
+  <li><div><strong>Ready for more? Scale up to dozens — or unleash <code>/swarm</code>!</strong><small>Approve a batch of features and let Antigravity build &amp; verify tons of features in parallel.</small></div></li>
+</ol>
 </section>
 
 </main></div>
