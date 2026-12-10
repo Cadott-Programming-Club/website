@@ -17,6 +17,7 @@ var lessons = []pages.Lesson{
 	{Number: 3, Slug: "03-how-models-learn", When: "Fall", Title: "How a Model Learns"},
 	{Number: 4, Slug: "04-enemy-brains", When: "Fall", Title: "Enemy Brains"},
 	{Bonus: true, Slug: "bonus-ai-usage-limits", When: "Fall", Title: "Own Your AI Usage: Tokens, Cache & Limits"},
+	{Bonus: true, Slug: "bonus-worktrees-parallel-chats", When: "Fall", Title: "Build 3× Faster with Worktrees & Multiple Chats"},
 	{Number: 5, Slug: "05-agents", When: "Winter", Title: "How Your AI Agent Actually Works"},
 	{Number: 6, Slug: "06-write-your-own-skill", When: "Winter", Title: "Write Your Own Skill"},
 	{Number: 7, Slug: "07-game-feel", When: "Winter", Title: "Game Feel"},

@@ -37,6 +37,9 @@ func TestBonusLessonRoutes(t *testing.T) {
 		if !strings.Contains(body, `/2026-27/bonus-ai-usage-limits/`) {
 			t.Fatalf("lessons index missing bonus lesson URL")
 		}
+		if !strings.Contains(body, `/2026-27/bonus-worktrees-parallel-chats/`) {
+			t.Fatalf("lessons index missing worktrees bonus lesson URL")
+		}
 		if !strings.Contains(body, "Bonus") {
 			t.Fatalf("lessons index missing Bonus badge")
 		}
@@ -70,6 +73,23 @@ func TestBonusLessonRoutes(t *testing.T) {
 		}
 		if !strings.Contains(rec.Body.String(), "Own Your AI Usage") {
 			t.Fatalf("embedded bonus slide missing expected title")
+		}
+	})
+
+	t.Run("worktrees bonus slide HTML serves embedded deck when embedded", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, "/2026-27/bonus-worktrees-parallel-chats/slides.html?embed=1", nil)
+		req.Header.Set("Sec-Fetch-Dest", "iframe")
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET embedded worktrees bonus slides status = %d, want 200", rec.Code)
+		}
+		if ct := rec.Header().Get("Content-Type"); !strings.Contains(ct, "text/html") {
+			t.Fatalf("Content-Type = %q, want text/html", ct)
+		}
+		if !strings.Contains(rec.Body.String(), "Worktrees") {
+			t.Fatalf("embedded worktrees bonus slide missing expected title")
 		}
 	})
 

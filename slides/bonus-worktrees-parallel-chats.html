@@ -1,0 +1,912 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bonus: Level Up with Worktrees &amp; Multiple Chats</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Graduate&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root {
+  --ink: #07090b;
+  --panel: #12161a;
+  --line: #2a3037;
+  --gold: #ffd21f;
+  --paper: #f5f2e8;
+  --muted: #a8b0b8;
+  --good: #5fd38d;
+  --bad: #ff7a6b;
+  --cyan: #6bd6ff;
+  --purple: #c59bff;
+  --trace: rgba(255, 210, 31, .14);
+  --display: "Graduate", "Rockwell Extra Bold", Georgia, serif;
+  --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--ink); color: var(--paper); font-family: var(--body); overflow: hidden; }
+.viewport { position: fixed; inset: 0; display: grid; place-items: center; padding-inline: 16px; }
+.stage { width: 1600px; height: 900px; position: absolute; top: 50%; left: 50%; transform-origin: center; flex: none; }
+.slide {
+  position: absolute; inset: 0; padding: 54px 96px 64px; display: flex; flex-direction: column; gap: 22px;
+  background:
+    linear-gradient(90deg, var(--trace) 1px, transparent 1px) 0 0 / 80px 80px,
+    linear-gradient(var(--trace) 1px, transparent 1px) 0 0 / 80px 80px,
+    var(--ink);
+  border: 1px solid var(--line);
+  opacity: 0; visibility: hidden; transition: opacity .35s ease;
+}
+.slide.on { opacity: 1; visibility: visible; }
+.slide::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 18px;
+  background: repeating-linear-gradient(-45deg, var(--gold) 0 28px, var(--ink) 28px 56px); }
+.eyebrow { font-family: var(--mono); font-size: 23px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+h1, h2 { font-family: var(--display); font-weight: 400; margin: 0; text-wrap: balance; line-height: 1.04; text-transform: uppercase; }
+h1 { font-size: 82px; }
+h2 { font-size: 60px; }
+h1 em, h2 em { font-style: normal; color: var(--gold); }
+p, li { font-size: 29px; line-height: 1.36; margin: 0; }
+.lede { font-size: 33px; color: var(--muted); max-width: 38ch; }
+.muted { color: var(--muted); }
+.gold { color: var(--gold); }
+.good { color: var(--good); }
+.bad { color: var(--bad); }
+.cyan { color: var(--cyan); }
+.small { font-size: 23px; }
+.big-q { font-family: var(--display); font-size: 74px; line-height: 1.08; text-transform: uppercase; text-wrap: balance; margin: auto 0; max-width: 23ch; }
+.big-q em { font-style: normal; color: var(--gold); }
+.plan { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 2px; }
+.plan span { font-family: var(--mono); font-size: 19px; background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--gold); padding: 7px 12px; color: var(--paper); }
+.plan strong { color: var(--gold); margin-right: 6px; }
+.cue { font-family: var(--mono); font-size: 19px; line-height: 1.3; background: rgba(255,210,31,.09); border: 1px solid rgba(255,210,31,.45); border-left: 5px solid var(--gold); padding: 8px 14px; color: var(--paper); }
+.cue strong { color: var(--gold); text-transform: uppercase; margin-right: 6px; }
+.callout { font-size: 28px; border-left: 8px solid var(--gold); padding-left: 22px; }
+.callout em { font-style: normal; color: var(--gold); }
+.title { flex-direction: row; align-items: center; gap: 48px; }
+.title .words { display: flex; flex-direction: column; gap: 20px; flex: 1; min-width: 0; }
+.title img { width: 400px; height: 400px; object-fit: cover; border-radius: 50%; border: 6px solid var(--gold); box-shadow: 0 0 80px rgba(255,210,31,.25); flex: none; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; flex: 1; min-height: 0; }
+.cols.three { grid-template-columns: 1fr 1fr 1fr; gap: 24px; }
+.panel { background: var(--panel); border: 1px solid var(--line); padding: 24px 28px; display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; }
+.panel.top { border-top: 8px solid var(--gold); }
+.panel.top-good { border-top: 8px solid var(--good); }
+.panel.top-bad { border-top: 8px solid var(--bad); }
+.panel.top-cyan { border-top: 8px solid var(--cyan); }
+.panel h3 { font-family: var(--display); font-weight: 400; font-size: 34px; margin: 0; text-transform: uppercase; color: var(--gold); }
+.panel.top-good h3 { color: var(--good); }
+.panel.top-bad h3 { color: var(--bad); }
+.panel.top-cyan h3 { color: var(--cyan); }
+.panel p, .panel li { font-size: 26px; }
+ul.tight { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 11px; }
+ul.tight li::marker { color: var(--gold); }
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; counter-reset: s; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 68px 1fr; align-items: baseline; font-size: 30px; line-height: 1.26; }
+.steps li::before { content: counter(s); font-family: var(--display); font-size: 48px; color: var(--gold); }
+.steps code, code { font-family: var(--mono); color: var(--gold); font-size: .88em; }
+.steps small { display: block; font-size: 23px; color: var(--muted); margin-top: 4px; }
+
+.btn { font: 600 22px var(--mono); background: var(--panel); color: var(--paper); border: 2px solid var(--line); padding: 10px 18px; cursor: pointer; }
+.btn:hover { border-color: var(--gold); color: var(--gold); }
+.btn.primary { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+.btn.primary:hover { color: var(--ink); filter: brightness(1.08); }
+.btn.good-btn { background: var(--good); color: var(--ink); border-color: var(--good); }
+.btn.good-btn:hover { color: var(--ink); filter: brightness(1.08); }
+.btn.bad-btn { background: rgba(255,122,107,.16); color: var(--bad); border-color: var(--bad); }
+.btn.bad-btn:hover { background: var(--bad); color: var(--ink); }
+.btn[aria-pressed=true] { background: rgba(255,210,31,.16); border-color: var(--gold); color: var(--gold); }
+.btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+
+details { background: var(--panel); padding: 14px 22px; border-left: 6px solid var(--gold); }
+summary { font: 600 23px var(--mono); color: var(--gold); cursor: pointer; }
+details p { margin-top: 10px; font-size: 24px; }
+summary:focus-visible { outline: 3px solid var(--gold); }
+
+.quiz { display: flex; flex-direction: column; gap: 22px; }
+.quiz .q { font-size: 30px; font-weight: 700; }
+.quiz .opts { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+.quiz .btn { font-size: 21px; padding: 10px 16px; }
+.quiz .btn.right { background: var(--good); border-color: var(--good); color: var(--ink); }
+.quiz .btn.wrong { background: transparent; border-color: var(--bad); color: var(--bad); text-decoration: line-through; }
+
+.stat-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.stat-box { background: var(--panel); border: 1px solid var(--line); border-left: 6px solid var(--gold); padding: 14px 20px; }
+.stat-box .num { font-family: var(--display); font-size: 44px; color: var(--gold); line-height: 1; }
+.stat-box .lbl { font-family: var(--mono); font-size: 19px; color: var(--muted); margin-top: 4px; }
+
+.cmd { background: var(--ink); border: 1px solid var(--line); border-left: 4px solid var(--gold); padding: 12px 16px; font-family: var(--mono); font-size: 21px; color: var(--paper); overflow-x: auto; }
+
+/* Code diff / merge visualizer */
+.merge-grid { display: grid; grid-template-columns: 1fr 1fr 1.15fr; gap: 20px; flex: 1; min-height: 0; }
+.code-box { background: var(--ink); border: 1px solid var(--line); padding: 12px 14px; font-family: var(--mono); font-size: 18px; line-height: 1.5; flex: 1; overflow: hidden; }
+.code-line { display: flex; gap: 10px; padding: 1px 6px; border-radius: 3px; transition: background .25s ease, opacity .25s ease; }
+.code-line .ln { color: #5c6672; width: 22px; text-align: right; flex: none; user-select: none; }
+.code-line.add-a { background: rgba(107, 214, 255, .16); color: var(--cyan); border-left: 3px solid var(--cyan); }
+.code-line.add-b { background: rgba(95, 211, 141, .16); color: var(--good); border-left: 3px solid var(--good); }
+.code-line.pending { opacity: .28; }
+.badge-pill { display: inline-block; font-family: var(--mono); font-size: 16px; padding: 3px 10px; border: 1px solid var(--line); background: var(--ink); color: var(--muted); }
+.badge-pill.ok { border-color: var(--good); color: var(--good); background: rgba(95,211,141,.1); }
+.badge-pill.cyan { border-color: var(--cyan); color: var(--cyan); background: rgba(107,214,255,.1); }
+
+/* Animated canvases */
+canvas.anim { background: var(--ink); border: 2px solid var(--line); width: 100%; height: auto; display: block; }
+.anim-panel { background: var(--panel); border: 1px solid var(--line); border-top: 8px solid var(--gold); padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+
+.slide:has(.cue) { padding: 42px 84px 48px; gap: 14px; }
+.slide:has(.cue) h2 { font-size: 52px; }
+.slide:has(.cue) .panel { padding: 18px 22px; gap: 12px; }
+
+.notes { display: none; }
+.notes-panel { position: fixed; left: 0; right: 0; bottom: 0; max-height: 46vh; overflow: auto; background: #f5f2e8; color: #07090b; border-top: 6px solid var(--gold); padding: 14px 24px 64px 24px; z-index: 4; display: none; font: 19px/1.45 var(--body); }
+body.show-notes .notes-panel { display: block; }
+.notes-panel h4 { margin: 0 0 6px; font: 600 15px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.notes-panel ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; }
+.notes-panel li { font-size: 19px; line-height: 1.45; }
+.notes-panel code { color: #07090b; background: #e4dcc0; padding: 1px 6px; font-size: 17px; }
+
+.nav { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 8px; align-items: center; z-index: 5; }
+.nav button { font: 600 15px var(--mono); background: var(--panel); color: var(--paper); border: 1px solid var(--line); padding: 8px 12px; cursor: pointer; }
+.nav button:hover { border-color: var(--gold); color: var(--gold); }
+.count { font: 15px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; padding-inline: 6px; }
+@media (prefers-reduced-motion: reduce) { .slide { transition: none; } }
+</style>
+<div class="viewport"><main class="stage" id="stage">
+
+<!-- SLIDE 1: TITLE -->
+<section class="slide title on" aria-label="Bonus lesson title">
+<aside class="notes" data-time="1 min"><ul><li><strong>Goal:</strong> Take students to the next level of agentic programming in Antigravity: stop staring at one chat for 15 minutes — use <strong>worktrees</strong> to run multiple chats safely at the same time, then let Git merge the features together.</li><li><strong>Vocabulary:</strong> Use the real word <strong>worktree</strong> throughout — Antigravity already understands it, so knowing the word unlocks the superpower right away.</li></ul></aside>
+<div class="words">
+  <div class="eyebrow">Bonus Lesson · Next-Level Agentic Coding</div>
+  <h1>Build <em>3× faster</em> with worktrees &amp; multiple chats</h1>
+  <p class="lede">Stop walking away for 15 minutes while one AI chat thinks. Run multiple chats in Antigravity without them fighting each other.</p>
+  <div class="plan">
+    <span><strong>Concept:</strong> What is a worktree?</span>
+    <span><strong>Demos:</strong> Desk clash &amp; parallel race</span>
+    <span><strong>Magic:</strong> Safe Git merges</span>
+  </div>
+</div>
+<img alt="Cadott hornet mascot on a circuit board" src="/assets/hornet.jpg">
+</section>
+
+<!-- SLIDE 2: WARM-UP -->
+<section class="slide" aria-label="Warm-up">
+<aside class="notes" data-time="2 min"><ul><li><strong>Ask the room:</strong> Be honest — who has typed a prompt, hit Enter, and then wandered off or watched YouTube for 10–15 minutes waiting for the AI to come back?</li><li>That's totally normal when you start! Today we level up from "waiting on one helper" to being a <strong>Game Director</strong> with multiple AI helpers working at the same time.</li></ul></aside>
+<div class="eyebrow">Warm-up · be honest</div>
+<p class="big-q">Ever send one prompt, then <em>walk away for 15 minutes</em> waiting for your AI to finish?</p>
+<p class="lede">You don't have to sit around waiting. Real AI builders run multiple chats at the same time — safely.</p>
+</section>
+
+<!-- SLIDE 3: THE PROBLEM -->
+<section class="slide" aria-label="Why two chats in one folder collide">
+<aside class="notes" data-time="3 min"><ul><li><strong>Explain the trap:</strong> Kids naturally ask, "Why can't I just open two chats right now?"</li><li>Show what happens if both chats work in the <strong>exact same folder</strong>: Chat 1 edits <code>player.gd</code> to add a jetpack, and 10 seconds later Chat 2 edits <code>player.gd</code> to add a shield. They overwrite each other, leave half-finished code, and break the game!</li><li><strong>Analogy:</strong> Two people trying to draw on the exact same piece of paper at the exact same time — elbows colliding, pens smudging.</li></ul></aside>
+<div class="eyebrow">The problem · why waiting happens</div>
+<h2 style="font-size:56px">One folder = <em>one chat</em> (or total chaos)</h2>
+<div class="cols">
+  <div class="panel top">
+    <h3>Option A: 1 chat at a time</h3>
+    <ul class="tight">
+      <li>Type a prompt → wait 10 minutes.</li>
+      <li>Test it → type the next prompt → wait another 10 minutes.</li>
+      <li>Safe, because only one AI touches your files — <strong>but super slow!</strong></li>
+    </ul>
+  </div>
+  <div class="panel top-bad">
+    <h3>Option B: 2 chats in the SAME folder</h3>
+    <ul class="tight">
+      <li>Chat 1 adds a <strong>Jetpack</strong> to <code>player.gd</code>.</li>
+      <li>Chat 2 adds a <strong>Shield</strong> to the <em>same</em> <code>player.gd</code> at the exact same second.</li>
+      <li>They <strong>overwrite each other</strong>, break the game, and both get confused!</li>
+    </ul>
+  </div>
+</div>
+<p class="callout">It's like two artists trying to draw on the <em>exact same sheet of paper</em> at the same time.</p>
+</section>
+
+<!-- SLIDE 4: INTERACTIVE ANIMATION #1 — SAME FOLDER CHAOS VS WORKTREES -->
+<section class="slide" aria-label="Same folder chaos vs separate worktrees">
+<aside class="notes" data-time="4 min"><ul><li><strong>Do:</strong> Start in <strong>Same Folder (CHAOS)</strong> mode and click <strong>Launch Both Chats!</strong> Watch the two Hornet AI helpers smash into the single desk, overwrite <code>player.gd</code>, and trigger syntax errors.</li><li><strong>Then flip to:</strong> <strong>Separate Worktrees (SAFE!)</strong> and click <strong>Launch Both Chats!</strong> Each Hornet gets its own clean desk (worktree) and finishes both features with zero collisions!</li></ul></aside>
+<div class="eyebrow">Live demo · watch the files collide</div>
+<h2>Same folder vs. <em>separate worktrees</em></h2>
+<div class="cue"><strong>Try both modes:</strong> Click <strong>Launch Both Chats!</strong> in <em>Same Folder</em> mode first — then switch to <em>Separate Worktrees</em> and launch again!</div>
+<div class="anim-panel live">
+  <canvas class="anim" id="clash-canvas" width="1380" height="430" aria-label="Animated comparison of two AI chats colliding in one folder versus working cleanly in separate worktrees"></canvas>
+  <div class="row">
+    <button class="btn bad-btn" id="clash-mode-same" aria-pressed="true">Mode: Same Folder (1 Desk)</button>
+    <button class="btn good-btn" id="clash-mode-wt" aria-pressed="false">Mode: Separate Worktrees (2 Desks)</button>
+    <button class="btn primary" id="clash-go">Launch Both Chats!</button>
+    <button class="btn" id="clash-reset" style="margin-left:auto">Reset</button>
+  </div>
+</div>
+</section>
+
+<!-- SLIDE 5: WHAT IS A WORKTREE? -->
+<section class="slide" aria-label="What is a worktree">
+<aside class="notes" data-time="3 min"><ul><li><strong>Keep it simple:</strong> A <strong>worktree</strong> is just a separate, clean copy of your project folder that Git creates for one task.</li><li>Your main game stays safe in your main folder. Each worktree gets its own folder + its own branch, so Chat 1 and Chat 2 can edit files freely without ever touching each other's workspace.</li><li><strong>Important:</strong> You do NOT copy-paste folders like <code>my-game-copy-2-FINAL</code>! Git tracks every worktree automatically so it knows how to combine them later.</li><li><strong>Antigravity bonus:</strong> Antigravity already knows the word <strong>worktree</strong> — you don't even have to memorize long Git commands!</li></ul></aside>
+<div class="eyebrow">The superpower · learn this word</div>
+<h2>What is a <em>worktree</em>?</h2>
+<div class="stat-strip">
+  <div class="stat-box"><div class="num">1 Repo</div><div class="lbl">Your one game project in Git</div></div>
+  <div class="stat-box"><div class="num">Many Desks</div><div class="lbl">Each worktree is its own clean folder</div></div>
+  <div class="stat-box"><div class="num">0 Fights</div><div class="lbl">Chats can't overwrite each other</div></div>
+</div>
+<div class="cols">
+  <div class="panel top-good">
+    <h3>Think of it like separate desks</h3>
+    <ul class="tight">
+      <li><strong>Main desk (<code>main</code>):</strong> Your working, playable game.</li>
+      <li><strong>Worktree 1 (<code>jetpack</code>):</strong> A clean copy just for Chat 1.</li>
+      <li><strong>Worktree 2 (<code>boss-music</code>):</strong> A clean copy just for Chat 2.</li>
+    </ul>
+  </div>
+  <div class="panel top">
+    <h3>Why not just copy-paste the folder?</h3>
+    <ul class="tight">
+      <li>Copy-pasting makes messy <code>game_v2_FINAL</code> folders that you have to combine by hand.</li>
+      <li><strong>Worktrees stay connected to Git</strong> — so when you're done, Git merges them back together cleanly!</li>
+    </ul>
+  </div>
+</div>
+<p class="callout">Remember the word <em>worktree</em> — Antigravity already knows it and builds them for you!</p>
+</section>
+
+<!-- SLIDE 6: INTERACTIVE ANIMATION #2 — THE PARALLEL SPEEDUP RACE -->
+<section class="slide" aria-label="Solo chat vs parallel worktrees race">
+<aside class="notes" data-time="4 min"><ul><li><strong>Visual takeaway:</strong> Why does this matter for club? We only have 2 hours of club!</li><li>Hit <strong>Start 3-Feature Sprint!</strong> Watch Lane 1 (One Chat at a Time) finish Jetpack, THEN Shield, THEN Lava Level — taking 30 simulated minutes while the student sits waiting.</li><li>Meanwhile Lane 2 (3 Parallel Worktrees) launches all 3 Hornets at once and finishes all 3 features in ~10 minutes!</li></ul></aside>
+<div class="eyebrow">Live animation · 3 features, 1 club night</div>
+<h2>Waiting <em>30 minutes</em> vs. shipping in <em>10</em></h2>
+<div class="cue"><strong>Hit Start:</strong> Watch 3 features (<strong>Jetpack</strong>, <strong>Shield</strong>, <strong>Lava Level</strong>) build one-by-one vs. all 3 at once in worktrees!</div>
+<div class="anim-panel live">
+  <canvas class="anim" id="sprint-canvas" width="1380" height="430" aria-label="Animated race comparing building 3 features sequentially in one chat versus simultaneously in three worktrees"></canvas>
+  <div class="row">
+    <button class="btn primary" id="sprint-go">Start 3-Feature Sprint!</button>
+    <button class="btn" id="sprint-reset" style="margin-left:auto">Reset</button>
+    <span class="small muted" id="sprint-status">Ready — press Start to race!</span>
+  </div>
+</div>
+</section>
+
+<!-- SLIDE 7: HOW TO DO IT IN ANTIGRAVITY -->
+<section class="slide" aria-label="How to use worktrees in Antigravity">
+<aside class="notes" data-time="3 min"><ul><li><strong>Make it super practical:</strong> Kids don't need to memorize scary Git flags to get started — Antigravity already knows what a worktree is!</li><li>Walk through the 4-step loop: (1) Open Chat 1 and tell Antigravity to use a worktree for Feature A, (2) While Chat 1 is working, open Chat 2 in a new worktree for Feature B, (3) Bounce between chats to test &amp; review instead of walking away, (4) Tell each chat to commit &amp; merge when you like the result.</li><li>Point out the example prompt box — they can literally type that sentence today!</li></ul></aside>
+<div class="eyebrow">In Antigravity · 4 simple steps</div>
+<h2>How to run <em>multiple chats</em> today</h2>
+<ol class="steps">
+  <li><div><strong>Start Chat 1 in a worktree for Feature A.</strong><small>Say: <code>"Create a worktree for jetpack and add a double-jump jetpack to the player."</code></small></div></li>
+  <li><div><strong>Don't walk away — open Chat 2 in its own worktree!</strong><small>Say: <code>"Create a worktree for pause-menu and add a pause screen with Resume &amp; Quit."</code></small></div></li>
+  <li><div><strong>Be the Game Director: bounce between chats.</strong><small>While Chat 2 builds, test Chat 1's jetpack. Give feedback, tweak it, and keep both moving.</small></div></li>
+  <li><div><strong>Commit each feature, then merge into <code>main</code>.</strong><small>When a feature works, tell Antigravity: <code>"Commit this worktree and merge it into main."</code></small></div></li>
+</ol>
+</section>
+
+<!-- SLIDE 8: INTERACTIVE VISUALIZER #3 — HOW GIT MERGES SAFELY -->
+<section class="slide" aria-label="How Git merges overlapping files safely">
+<aside class="notes" data-time="4 min"><ul><li><strong>Address the #1 worry:</strong> Kids think, "Wait — if Chat 1 and Chat 2 BOTH edited <code>player.gd</code>, won't merging erase one of them?"</li><li><strong>Do:</strong> Click the 3 buttons in order: (1) <strong>Commit Worktree A (Jetpack)</strong>, (2) <strong>Commit Worktree B (Shield)</strong>, (3) <strong>Git Merge into main!</strong></li><li>Watch both sets of lines snap cleanly into <code>main/player.gd</code> — Jetpack on lines 5–7 AND Shield on lines 11–13!</li><li><strong>Open the reveal bar:</strong> Explain what happens if both chats edited the <em>exact same line</em> (a merge conflict) — Git doesn't delete anything; it pauses and Antigravity helps you keep both cleanly.</li></ul></aside>
+<div class="eyebrow">The Git magic · even when files overlap</div>
+<h2>How Git <em>combines</em> both chats safely</h2>
+<div class="cue"><strong>Click in order:</strong> Commit Worktree A → Commit Worktree B → <strong>Git Merge into main!</strong> Watch <code>player.gd</code> keep <em>both</em> features.</div>
+<div class="merge-grid live">
+  <div class="panel top-cyan" style="padding:14px 16px;gap:10px">
+    <div class="row" style="justify-content:space-between">
+      <h3 style="font-size:24px">Worktree A · jetpack</h3>
+      <span class="badge-pill" id="m-badge-a">editing</span>
+    </div>
+    <div class="code-box" id="m-code-a">
+      <div class="code-line"><span class="ln">1</span><span>extends CharacterBody2D</span></div>
+      <div class="code-line"><span class="ln">2</span><span>var speed = 220</span></div>
+      <div class="code-line"><span class="ln">3</span><span></span></div>
+      <div class="code-line add-a"><span class="ln">4</span><span>+ var jetpack_fuel = 100</span></div>
+      <div class="code-line add-a"><span class="ln">5</span><span>+ func boost_up():</span></div>
+      <div class="code-line add-a"><span class="ln">6</span><span>+ &nbsp;&nbsp;velocity.y = -360</span></div>
+      <div class="code-line"><span class="ln">7</span><span></span></div>
+      <div class="code-line"><span class="ln">8</span><span>func take_hit(dmg):</span></div>
+      <div class="code-line"><span class="ln">9</span><span>&nbsp;&nbsp;hp -= dmg</span></div>
+    </div>
+  </div>
+  <div class="panel top-good" style="padding:14px 16px;gap:10px">
+    <div class="row" style="justify-content:space-between">
+      <h3 style="font-size:24px">Worktree B · shield</h3>
+      <span class="badge-pill" id="m-badge-b">editing</span>
+    </div>
+    <div class="code-box" id="m-code-b">
+      <div class="code-line"><span class="ln">1</span><span>extends CharacterBody2D</span></div>
+      <div class="code-line"><span class="ln">2</span><span>var speed = 220</span></div>
+      <div class="code-line"><span class="ln">3</span><span></span></div>
+      <div class="code-line"><span class="ln">4</span><span>func take_hit(dmg):</span></div>
+      <div class="code-line add-b"><span class="ln">5</span><span>+ &nbsp;&nbsp;if shield_up:</span></div>
+      <div class="code-line add-b"><span class="ln">6</span><span>+ &nbsp;&nbsp;&nbsp;&nbsp;shield_up = false</span></div>
+      <div class="code-line add-b"><span class="ln">7</span><span>+ &nbsp;&nbsp;&nbsp;&nbsp;return</span></div>
+      <div class="code-line"><span class="ln">8</span><span>&nbsp;&nbsp;hp -= dmg</span></div>
+    </div>
+  </div>
+  <div class="panel top" style="padding:14px 16px;gap:10px">
+    <div class="row" style="justify-content:space-between">
+      <h3 style="font-size:24px">main · player.gd</h3>
+      <span class="badge-pill" id="m-badge-main">original</span>
+    </div>
+    <div class="code-box" id="m-code-main">
+      <div class="code-line"><span class="ln">1</span><span>extends CharacterBody2D</span></div>
+      <div class="code-line"><span class="ln">2</span><span>var speed = 220</span></div>
+      <div class="code-line add-a pending" id="mm-a1"><span class="ln">3</span><span>+ var jetpack_fuel = 100</span></div>
+      <div class="code-line add-a pending" id="mm-a2"><span class="ln">4</span><span>+ func boost_up():</span></div>
+      <div class="code-line add-a pending" id="mm-a3"><span class="ln">5</span><span>+ &nbsp;&nbsp;velocity.y = -360</span></div>
+      <div class="code-line"><span class="ln">6</span><span>func take_hit(dmg):</span></div>
+      <div class="code-line add-b pending" id="mm-b1"><span class="ln">7</span><span>+ &nbsp;&nbsp;if shield_up:</span></div>
+      <div class="code-line add-b pending" id="mm-b2"><span class="ln">8</span><span>+ &nbsp;&nbsp;&nbsp;&nbsp;shield_up = false</span></div>
+      <div class="code-line add-b pending" id="mm-b3"><span class="ln">9</span><span>+ &nbsp;&nbsp;&nbsp;&nbsp;return</span></div>
+      <div class="code-line"><span class="ln">10</span><span>&nbsp;&nbsp;hp -= dmg</span></div>
+    </div>
+  </div>
+</div>
+<div class="row live">
+  <button class="btn" id="m-commit-a">1. Commit Worktree A</button>
+  <button class="btn" id="m-commit-b">2. Commit Worktree B</button>
+  <button class="btn primary" id="m-merge">3. Git Merge into main!</button>
+  <button class="btn" id="m-reset" style="margin-left:auto">Reset</button>
+</div>
+<details class="live"><summary>Wait — what if BOTH chats edited the exact same line?</summary><p>Git still won't delete your work! It pauses and marks a <strong>merge conflict</strong> so you (or Antigravity) can look at both versions and keep the right mix cleanly.</p></details>
+</section>
+
+<!-- SLIDE 9: GAME DIRECTOR PLAYBOOK -->
+<section class="slide" aria-label="Game Director playbook for parallel chats">
+<aside class="notes" data-time="2 min"><ul><li><strong>Best practices:</strong> Give students a dead-simple rule of thumb for picking which features to run side-by-side.</li><li>Good pairs touch different parts of the game (art/UI + enemy AI + sound effects). Bad pairs rewrite the exact same system at the same time (e.g., two chats both rewriting the entire player movement physics).</li><li>Remind them: start with <strong>2 chats</strong> first! Once 2 feels easy, try 3.</li></ul></aside>
+<div class="eyebrow">Game director playbook · smart pairing</div>
+<h2>What to run in parallel (and what <em>not</em> to)</h2>
+<div class="cols">
+  <div class="panel top-good">
+    <h3>Great parallel pairs</h3>
+    <ul class="tight">
+      <li><strong>Chat 1:</strong> New enemy type<br><strong>Chat 2:</strong> Start screen &amp; pause menu</li>
+      <li><strong>Chat 1:</strong> Sound effects &amp; music<br><strong>Chat 2:</strong> Level 2 map layout</li>
+      <li><strong>Chat 1:</strong> Power-up item<br><strong>Chat 2:</strong> High-score HUD &amp; particles</li>
+    </ul>
+    <p class="small good">Different parts of the game = effortless auto-merges!</p>
+  </div>
+  <div class="panel top-bad">
+    <h3>Avoid running together</h3>
+    <ul class="tight">
+      <li><strong>Chat 1:</strong> Rewrite all player movement<br><strong>Chat 2:</strong> Also rewrite player movement</li>
+      <li><strong>Chat 1:</strong> Rename every file in the project<br><strong>Chat 2:</strong> Edit those same files</li>
+      <li><strong>Too many at once:</strong> Start with <strong>2 chats</strong>, not 8!</li>
+    </ul>
+    <p class="small bad">If two chats rewrite the exact same thing, they'll cause merge conflicts.</p>
+  </div>
+</div>
+<p class="callout">Golden rule: <em>1 chat = 1 clear feature = 1 worktree.</em></p>
+</section>
+
+<!-- SLIDE 10: QUIZ -->
+<section class="slide" aria-label="Did it stick quiz">
+<aside class="notes" data-time="2 min"><ul><li><strong>Do:</strong> Read each question out loud, have the room vote, then click the answer!</li><li>Answers: 1) Its own clean copy of your project folder (like a separate desk) tracked by Git. 2) They can overwrite each other's files and break your game. 3) Git reads both commits line-by-line and combines both features safely into <code>main</code>.</li></ul></aside>
+<div class="eyebrow">Quick check · vote, then click</div>
+<h2>Did it stick?</h2>
+<div class="quiz live">
+  <div>
+    <div class="q">1. What is a Git worktree?</div>
+    <div class="opts">
+      <button class="btn" data-ok="0">A plant you put next to your laptop</button>
+      <button class="btn" data-ok="1">A separate, clean copy of your project folder tracked by Git</button>
+      <button class="btn" data-ok="0">A way to delete your old game</button>
+    </div>
+  </div>
+  <div>
+    <div class="q">2. Why shouldn't you run two AI chats in the exact same folder at the same time?</div>
+    <div class="opts">
+      <button class="btn" data-ok="1">They can overwrite each other's edits and break your game</button>
+      <button class="btn" data-ok="0">Antigravity only allows one chat per day</button>
+      <button class="btn" data-ok="0">Your keyboard stops working</button>
+    </div>
+  </div>
+  <div>
+    <div class="q">3. Chat 1 and Chat 2 both added code to <code>player.gd</code> in separate worktrees. What happens when Git merges them?</div>
+    <div class="opts">
+      <button class="btn" data-ok="0">Git randomly deletes one of the features</button>
+      <button class="btn" data-ok="1">Git combines both changes safely into main</button>
+      <button class="btn" data-ok="0">You have to re-type the whole file by hand</button>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- SLIDE 11: 5-MINUTE MISSION -->
+<section class="slide" aria-label="5-minute parallel worktree mission">
+<aside class="notes" data-time="5 min"><ul><li><strong>Hands-on mission:</strong> Have every student try running 2 parallel chats with worktrees right now on their own game!</li><li>Walk the room and check: (1) Did they pick two distinct features? (2) Did they ask Antigravity to use a <strong>worktree</strong> for each chat? (3) Are they switching back and forth instead of walking away?</li><li>Celebrate the first student who successfully commits and merges BOTH worktrees into <code>main</code> and plays their game with both new features working together!</li></ul></aside>
+<div class="eyebrow">Today's mission · try it right now</div>
+<h2>Mission: ship <em>2 features at once</em></h2>
+<ol class="steps">
+  <li><div><strong>Pick 2 separate features for your game.</strong><small>Example: a new power-up or enemy in Chat 1, and sound effects or a menu screen in Chat 2.</small></div></li>
+  <li><div><strong>Start Chat 1 in Antigravity using a worktree.</strong><small>Tell Antigravity: <code>"Create a worktree for [feature-1] and build..."</code></small></div></li>
+  <li><div><strong>Immediately open Chat 2 in a second worktree.</strong><small>Don't walk away! Tell Chat 2: <code>"Create a worktree for [feature-2] and build..."</code></small></div></li>
+  <li><div><strong>Test, commit, and merge both into <code>main</code>!</strong><small>Play your game and show a neighbor BOTH features working together — built in half the time!</small></div></li>
+</ol>
+</section>
+
+</main></div>
+<div class="notes-panel" id="notes-panel"></div>
+
+<div class="nav">
+  <button id="prev" aria-label="Previous slide">←</button>
+  <span class="count" id="count"></span>
+  <button id="next" aria-label="Next slide">→</button>
+  <button id="notes-btn" title="Show teacher notes (N)">Notes</button>
+  <button id="notes-win" title="Open notes in a second window">Notes window</button>
+  <button id="full">Full screen</button>
+</div>
+
+<script>
+(() => {
+  const stage = document.getElementById('stage');
+  const slides = [...stage.querySelectorAll('.slide')];
+  const count = document.getElementById('count');
+  let i = 0;
+  const fromHash = () => {
+    const n = parseInt((location.hash.match(/^#s(\d+)$/) || [])[1], 10);
+    return Number.isFinite(n) && n >= 1 && n <= slides.length ? n - 1 : 0;
+  };
+  const show = n => {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('on', k === i));
+    count.textContent = `${i + 1} / ${slides.length}`;
+    try { history.replaceState(null, '', `#s${i + 1}`); } catch (e) {}
+    renderNotes();
+  };
+  let notesWin = null;
+  const notesHtml = () => {
+    const n = slides[i].querySelector('.notes');
+    const head = `Slide ${i + 1} of ${slides.length} · ${slides[i].getAttribute('aria-label')}${n?.dataset.time ? ' · ' + n.dataset.time : ''}`;
+    return `<h4>${head}</h4>${n ? n.innerHTML : '<p>No notes for this slide.</p>'}`;
+  };
+  const renderNotes = () => {
+    document.getElementById('notes-panel').innerHTML = notesHtml();
+    if (notesWin && !notesWin.closed) notesWin.document.getElementById('n').innerHTML = notesHtml();
+  };
+  document.getElementById('notes-btn').onclick = () => document.body.classList.toggle('show-notes');
+  document.getElementById('notes-win').onclick = () => {
+    notesWin = window.open('', 'deck-notes', 'width=720,height=820');
+    if (!notesWin) return;
+    notesWin.document.title = 'Teacher notes';
+    notesWin.document.body.innerHTML = '<style>body{font:22px/1.5 system-ui,sans-serif;margin:24px;background:#f5f2e8;color:#07090b}h4{font:600 16px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.08em}li{margin-bottom:10px}code{background:#e4dcc0;padding:1px 6px}</style><div id="n"></div>';
+    renderNotes();
+  };
+  const fit = () => {
+    const pad = document.fullscreenElement ? 0 : 32;
+    const s = Math.min((innerWidth - pad) / 1600, (innerHeight - pad) / 900);
+    stage.style.transform = `translate(-50%, -50%) scale(${s})`;
+  };
+  document.addEventListener('fullscreenchange', fit);
+  const typing = e => e.target.closest('input, textarea');
+  addEventListener('resize', fit);
+  addEventListener('keydown', e => {
+    if (typing(e) || e.target.closest('select')) return;
+    const onButton = e.target.closest('button, summary, a, select');
+    if (['ArrowRight', 'PageDown'].includes(e.key) || (!onButton && [' ', 'Enter'].includes(e.key))) { e.preventDefault(); show(i + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+    if (e.key.toLowerCase() === 'n') document.body.classList.toggle('show-notes');
+    if (e.key === 'Home') show(0);
+    if (e.key === 'End') show(slides.length - 1);
+  });
+  stage.addEventListener('click', e => {
+    if (e.target.closest('.live, a, details')) return;
+    const r = stage.getBoundingClientRect();
+    show(e.clientX < r.left + r.width / 3 ? i - 1 : i + 1);
+  });
+  document.getElementById('prev').onclick = () => show(i - 1);
+  document.getElementById('next').onclick = () => show(i + 1);
+  document.getElementById('full').onclick = () => {
+    (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch?.(() => {});
+  };
+  fit();
+  show(fromHash());
+})();
+
+const $ = id => document.getElementById(id);
+const slideOn = el => el.closest('.slide').classList.contains('on');
+const animate = (el, frame) => {
+  let last = performance.now();
+  const loop = () => {
+    const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (slideOn(el) && !document.hidden) frame(dt);
+    requestAnimationFrame(loop);
+  };
+  loop();
+};
+
+// Shared Cadott Hornet helper renderer
+function drawHornet(ctx, cx, cy, u, face, mood, t, tint) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(face < 0 ? -u : u, u);
+  const flap = Math.sin(t * (mood === 'sweat' ? 28 : 18)) * 0.28;
+  ctx.fillStyle = 'rgba(245,242,232,.85)';
+  ctx.save(); ctx.translate(-6, -12); ctx.rotate(-0.4 + flap);
+  ctx.beginPath(); ctx.ellipse(0, -5, 14, 7, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.translate(6, -12); ctx.rotate(0.3 - flap);
+  ctx.beginPath(); ctx.ellipse(0, -5, 12, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  ctx.fillStyle = tint || '#ffd21f';
+  ctx.beginPath(); ctx.moveTo(-22, -5); ctx.lineTo(-34, 0); ctx.lineTo(-22, 5); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(-22, -11, 36, 22, 9); ctx.fill();
+  ctx.fillStyle = '#07090b';
+  [-14, -5, 4].forEach(x => ctx.fillRect(x, -11, 5, 22));
+  ctx.fillStyle = '#f5a800';
+  ctx.beginPath(); ctx.roundRect(12, -10, 15, 20, 6); ctx.fill();
+  if (mood === 'dizzy') {
+    ctx.strokeStyle = '#07090b'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(18, -6); ctx.lineTo(24, 0); ctx.moveTo(24, -6); ctx.lineTo(18, 0); ctx.stroke();
+  } else if (mood === 'sweat') {
+    ctx.fillStyle = '#f5f2e8'; ctx.beginPath(); ctx.arc(21, -3, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#07090b'; ctx.beginPath(); ctx.arc(22, -3, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#07090b'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(16, -8); ctx.lineTo(25, -6); ctx.stroke();
+  } else {
+    ctx.fillStyle = '#07090b'; ctx.fillRect(19, -5, 4, 4);
+    ctx.strokeStyle = '#07090b'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.arc(21, 1, 4, 0.2, Math.PI - 0.3); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// =============================================================
+// SLIDE 4: SAME FOLDER CHAOS vs. SEPARATE WORKTREES
+// =============================================================
+(() => {
+  const cv = $('clash-canvas'), ctx = cv.getContext('2d');
+  const W = 1380, H = 430;
+  let mode = 'same'; // 'same' | 'wt'
+  let state = 'idle'; // 'idle' | 'running' | 'crashed' | 'done'
+  let t = 0, runT = 0, shake = 0, sparks = [];
+
+  function spawn(x, y, text, color) {
+    sparks.push({ x, y, vx: (Math.random() - .5) * 180, vy: -80 - Math.random() * 110, text, color, life: 1.3, max: 1.3 });
+  }
+
+  function reset() {
+    state = 'idle';
+    runT = 0;
+    shake = 0;
+    sparks = [];
+  }
+
+  function launch() {
+    reset();
+    state = 'running';
+  }
+
+  function setMode(m) {
+    mode = m;
+    $('clash-mode-same').setAttribute('aria-pressed', String(m === 'same'));
+    $('clash-mode-wt').setAttribute('aria-pressed', String(m === 'wt'));
+    reset();
+  }
+
+  function drawDesk(x, y, w, h, title, sub, accent, status, prog) {
+    ctx.fillStyle = '#12161a';
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, 10); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = accent;
+    ctx.font = '700 22px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(title, x + w / 2, y + 36);
+
+    ctx.fillStyle = '#a8b0b8';
+    ctx.font = '600 17px "JetBrains Mono", monospace';
+    ctx.fillText(sub, x + w / 2, y + 64);
+
+    // File card inside desk
+    ctx.fillStyle = '#07090b';
+    ctx.strokeStyle = '#2a3037';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(x + 28, y + 84, w - 56, 70, 6); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = status.color;
+    ctx.font = '700 19px "JetBrains Mono", monospace';
+    ctx.fillText(status.line1, x + w / 2, y + 114);
+    ctx.fillStyle = '#a8b0b8';
+    ctx.font = '600 16px "JetBrains Mono", monospace';
+    ctx.fillText(status.line2, x + w / 2, y + 140);
+
+    // Progress bar
+    const bx = x + 28, by = y + h - 32, bw = w - 56, bh = 14;
+    ctx.fillStyle = '#07090b'; ctx.fillRect(bx, by, bw, bh);
+    ctx.fillStyle = accent; ctx.fillRect(bx, by, bw * Math.min(1, prog), bh);
+    ctx.strokeStyle = '#2a3037'; ctx.lineWidth = 1.5; ctx.strokeRect(bx, by, bw, bh);
+  }
+
+  function frame(dt) {
+    t += dt;
+    shake = Math.max(0, shake - dt * 10);
+
+    if (state === 'running') {
+      runT += dt;
+      if (mode === 'same' && runT >= 1.55) {
+        state = 'crashed';
+        shake = 1.0;
+        const msgs = ['OVERWRITE!', 'BONK!', 'SYNTAX ERR!', 'FILE CLASH!', 'WHO CHANGED THIS?!'];
+        for (let k = 0; k < 14; k++) {
+          spawn(W / 2, 235, msgs[k % msgs.length], k % 2 ? '#ff7a6b' : '#ffd21f');
+        }
+      } else if (mode === 'wt' && runT >= 2.8) {
+        state = 'done';
+        spawn(385, 190, 'JETPACK READY!', '#6bd6ff');
+        spawn(995, 190, 'SHIELD READY!', '#5fd38d');
+      }
+    }
+
+    ctx.save();
+    if (shake > 0) ctx.translate((Math.random() - .5) * 16 * shake, (Math.random() - .5) * 16 * shake);
+    ctx.fillStyle = '#07090b';
+    ctx.fillRect(0, 0, W, H);
+
+    // Header banner
+    ctx.textAlign = 'center';
+    ctx.font = '700 24px "JetBrains Mono", monospace';
+    if (mode === 'same') {
+      ctx.fillStyle = state === 'crashed' ? '#ff7a6b' : '#ffd21f';
+      ctx.fillText(
+        state === 'crashed'
+          ? 'CRASH! Both chats edited the SAME player.gd at once!'
+          : 'SAME FOLDER: Both chats share ONE copy of your game',
+        W / 2, 42
+      );
+    } else {
+      ctx.fillStyle = state === 'done' ? '#5fd38d' : '#6bd6ff';
+      ctx.fillText(
+        state === 'done'
+          ? 'ZERO COLLISIONS! Both features finished cleanly — ready for Git merge!'
+          : 'WORKTREES: Each chat gets its own clean copy of your game',
+        W / 2, 42
+      );
+    }
+
+    if (mode === 'same') {
+      const p = state === 'idle' ? 0 : state === 'running' ? Math.min(0.65, runT / 2.2) : 0.45;
+      const st = state === 'crashed'
+        ? { line1: 'player.gd CORRUPTED!', line2: 'Jetpack erased Shield — game won\'t run', color: '#ff7a6b' }
+        : state === 'running'
+        ? { line1: 'player.gd (BOTH EDITING!)', line2: 'Chat 1 & Chat 2 racing for same file...', color: '#ffd21f' }
+        : { line1: 'player.gd', line2: '1 shared folder: /my-game/', color: '#f5f2e8' };
+      drawDesk(W / 2 - 230, 120, 460, 210, 'SHARED FOLDER: /my-game/', 'Only 1 desk for both chats', state === 'crashed' ? '#ff7a6b' : '#ffd21f', st, p);
+
+      // Two Hornets flying toward the single center desk and bonking!
+      const prog = state === 'idle' ? 0 : Math.min(1, runT / 1.55);
+      const ax = state === 'crashed' ? W / 2 - 140 : 150 + prog * (W / 2 - 210);
+      const bx = state === 'crashed' ? W / 2 + 140 : W - 150 - prog * (W / 2 - 210);
+      const mood = state === 'crashed' ? 'dizzy' : state === 'running' ? 'sweat' : 'happy';
+
+      drawHornet(ctx, ax, 265 + Math.sin(t * 9) * 5, 1.4, 1, mood, t, '#6bd6ff');
+      drawHornet(ctx, bx, 265 + Math.cos(t * 9) * 5, 1.4, -1, mood, t, '#5fd38d');
+
+      ctx.font = '700 18px "JetBrains Mono", monospace';
+      ctx.fillStyle = '#6bd6ff'; ctx.fillText('Chat 1: Jetpack', ax, 325);
+      ctx.fillStyle = '#5fd38d'; ctx.fillText('Chat 2: Shield', bx, 325);
+    } else {
+      const p = state === 'idle' ? 0 : state === 'running' ? Math.min(1, runT / 2.8) : 1;
+      const stA = state === 'done'
+        ? { line1: 'player.gd ✓ Jetpack done!', line2: 'Committed on branch jetpack', color: '#6bd6ff' }
+        : state === 'running'
+        ? { line1: 'player.gd (adding Jetpack...)', line2: '100% isolated — nobody in the way', color: '#6bd6ff' }
+        : { line1: 'player.gd (clean copy)', line2: 'Ready for Chat 1', color: '#f5f2e8' };
+      const stB = state === 'done'
+        ? { line1: 'player.gd ✓ Shield done!', line2: 'Committed on branch shield', color: '#5fd38d' }
+        : state === 'running'
+        ? { line1: 'player.gd (adding Shield...)', line2: '100% isolated — nobody in the way', color: '#5fd38d' }
+        : { line1: 'player.gd (clean copy)', line2: 'Ready for Chat 2', color: '#f5f2e8' };
+
+      drawDesk(130, 120, 490, 210, 'WORKTREE 1: /wt-jetpack/', 'Chat 1\'s own desk', '#6bd6ff', stA, p);
+      drawDesk(760, 120, 490, 210, 'WORKTREE 2: /wt-shield/', 'Chat 2\'s own desk', '#5fd38d', stB, p);
+
+      // Divider wall showing safe separation
+      ctx.save();
+      ctx.setLineDash([8, 8]); ctx.strokeStyle = '#ffd21f'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(W / 2, 84); ctx.lineTo(W / 2, 390); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = '#ffd21f'; ctx.font = '700 15px "JetBrains Mono", monospace';
+      ctx.fillText('SAFE WALL', W / 2, 412);
+
+      // Hornets working happily at their own desks
+      const ax = 210 + (state === 'running' ? Math.sin(t * 6) * 40 : 0);
+      const bx = 1170 + (state === 'running' ? Math.cos(t * 6) * 40 : 0);
+      drawHornet(ctx, ax, 368 + Math.sin(t * 7) * 4, 1.35, 1, 'happy', t, '#6bd6ff');
+      drawHornet(ctx, bx, 368 + Math.cos(t * 7) * 4, 1.35, -1, 'happy', t, '#5fd38d');
+
+      ctx.font = '700 18px "JetBrains Mono", monospace';
+      ctx.fillStyle = '#6bd6ff'; ctx.fillText('Chat 1: Jetpack', 375, 376);
+      ctx.fillStyle = '#5fd38d'; ctx.fillText('Chat 2: Shield', 1005, 376);
+    }
+
+    // Sparks
+    sparks = sparks.filter(s => s.life > 0);
+    for (const s of sparks) {
+      s.life -= dt;
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.vy += 220 * dt;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, s.life / s.max);
+      ctx.fillStyle = s.color;
+      ctx.font = '700 20px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(s.text, s.x, s.y);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  $('clash-mode-same').onclick = () => setMode('same');
+  $('clash-mode-wt').onclick = () => setMode('wt');
+  $('clash-go').onclick = launch;
+  $('clash-reset').onclick = reset;
+
+  frame(0);
+  animate(cv, frame);
+})();
+
+// =============================================================
+// SLIDE 6: 3-FEATURE SPRINT RACE (1 CHAT vs 3 WORKTREES)
+// =============================================================
+(() => {
+  const cv = $('sprint-canvas'), ctx = cv.getContext('2d');
+  const W = 1380, H = 430;
+  const FEATS = [
+    { name: 'Jetpack', color: '#6bd6ff' },
+    { name: 'Shield', color: '#5fd38d' },
+    { name: 'Lava Level', color: '#ffd21f' },
+  ];
+
+  let running = false, simMin = 0, t = 0; // 1 real sec = 3.5 sim minutes -> 30 min takes ~8.5s
+
+  function reset() {
+    running = false;
+    simMin = 0;
+    $('sprint-status').textContent = 'Ready — press Start to race!';
+  }
+
+  function start() {
+    simMin = 0;
+    running = true;
+    $('sprint-status').textContent = 'Racing! Watch 3 parallel worktrees vs. 1 chat at a time...';
+  }
+
+  function drawBar(x, y, w, h, pct, color, label) {
+    ctx.fillStyle = '#12161a'; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = color; ctx.fillRect(x, y, w * Math.max(0, Math.min(1, pct)), h);
+    ctx.strokeStyle = '#2a3037'; ctx.lineWidth = 2; ctx.strokeRect(x, y, w, h);
+    ctx.fillStyle = pct >= 1 ? '#07090b' : '#f5f2e8';
+    ctx.font = '700 16px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(pct >= 1 ? `${label} ✓` : label, x + w / 2, y + h / 2 + 6);
+  }
+
+  function frame(dt) {
+    t += dt;
+    if (running) {
+      simMin = Math.min(30, simMin + dt * 3.6);
+      if (simMin >= 30) {
+        running = false;
+        $('sprint-status').textContent = 'Finished! Parallel Worktrees: 10 min · One-at-a-time: 30 min (3× slower!)';
+      } else if (simMin >= 10) {
+        $('sprint-status').textContent = `Worktrees DONE at 10 min! Solo chat still waiting (${Math.round(simMin)} / 30 min)...`;
+      }
+    }
+
+    ctx.fillStyle = '#07090b';
+    ctx.fillRect(0, 0, W, H);
+
+    // Top lane: 1 Chat at a Time
+    ctx.fillStyle = 'rgba(255,122,107,.045)';
+    ctx.fillRect(0, 0, W, 190);
+    // Bottom lane: 3 Parallel Worktrees
+    ctx.fillStyle = 'rgba(95,211,141,.045)';
+    ctx.fillRect(0, 196, W, 234);
+    ctx.strokeStyle = '#2a3037'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(0, 193); ctx.lineTo(W, 193); ctx.stroke();
+
+    // Top lane header
+    ctx.textAlign = 'left';
+    ctx.font = '700 22px "JetBrains Mono", monospace';
+    ctx.fillStyle = '#ff7a6b';
+    ctx.fillText('OLD WAY: 1 CHAT AT A TIME (walk away & wait)', 28, 36);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = simMin >= 30 ? '#ff7a6b' : '#f5f2e8';
+    ctx.fillText(`Clock: ${Math.min(30, Math.round(simMin))} min / 30 min`, W - 28, 36);
+
+    // 3 sequential bars on top
+    const bx0 = 190, segW = 350, gap = 16;
+    FEATS.forEach((f, idx) => {
+      const startM = idx * 10;
+      const pct = (simMin - startM) / 10;
+      drawBar(bx0 + idx * (segW + gap), 84, segW, 44, pct, f.color, `${f.name} (10m)`);
+    });
+    // Solo Hornet moves across the 3 sequential bars
+    const soloX = bx0 + (simMin / 30) * (segW * 3 + gap * 2);
+    drawHornet(ctx, Math.min(bx0 + segW * 3 + gap * 2, soloX), 156, 1.15, 1, simMin > 0 && simMin < 30 ? 'sweat' : 'happy', t);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#a8b0b8'; ctx.font = '600 17px "JetBrains Mono", monospace';
+    ctx.fillText('1 Hornet', 36, 112);
+
+    // Bottom lane header
+    ctx.textAlign = 'left';
+    ctx.font = '700 22px "JetBrains Mono", monospace';
+    ctx.fillStyle = '#5fd38d';
+    ctx.fillText('NEW WAY: 3 CHATS IN 3 WORKTREES (all at once!)', 28, 232);
+    ctx.textAlign = 'right';
+    const parMin = Math.min(10, Math.round(simMin));
+    ctx.fillStyle = simMin >= 10 ? '#5fd38d' : '#f5f2e8';
+    ctx.fillText(simMin >= 10 ? 'DONE IN 10 MIN! (3× FASTER!)' : `Clock: ${parMin} min / 10 min`, W - 28, 232);
+
+    // 3 parallel bars stacked on bottom
+    const pPct = Math.min(1, simMin / 10);
+    const pw = 660;
+    FEATS.forEach((f, idx) => {
+      const y = 258 + idx * 54;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = f.color; ctx.font = '700 17px "JetBrains Mono", monospace';
+      ctx.fillText(`wt-${f.name.toLowerCase().replace(' ', '-')}`, 32, y + 26);
+      drawBar(bx0, y, pw, 38, pPct, f.color, f.name);
+      drawHornet(ctx, bx0 + pw * pPct + 36, y + 19, 0.95, 1, 'happy', t + idx, f.color);
+    });
+
+    // Big victory stamp when parallel finishes
+    if (simMin >= 10) {
+      ctx.fillStyle = '#12161a';
+      ctx.strokeStyle = '#5fd38d';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.roundRect(960, 268, 380, 130, 10); ctx.fill(); ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#5fd38d';
+      ctx.font = '400 42px "Graduate", Georgia, serif';
+      ctx.fillText('3× FASTER!', 1150, 326);
+      ctx.fillStyle = '#f5f2e8';
+      ctx.font = '600 18px "JetBrains Mono", monospace';
+      ctx.fillText('All 3 features ready at 10m', 1150, 360);
+      ctx.fillStyle = '#ffd21f';
+      ctx.fillText('20 minutes saved to playtest!', 1150, 384);
+    }
+  }
+
+  $('sprint-go').onclick = start;
+  $('sprint-reset').onclick = reset;
+  reset();
+  frame(0);
+  animate(cv, frame);
+})();
+
+// =============================================================
+// SLIDE 8: INTERACTIVE GIT MERGE VISUALIZER
+// =============================================================
+(() => {
+  let committedA = false, committedB = false, merged = false;
+
+  function render() {
+    const ba = $('m-badge-a'), bb = $('m-badge-b'), bm = $('m-badge-main');
+    ba.textContent = committedA ? 'committed ✓' : 'editing';
+    ba.className = committedA ? 'badge-pill cyan' : 'badge-pill';
+    bb.textContent = committedB ? 'committed ✓' : 'editing';
+    bb.className = committedB ? 'badge-pill ok' : 'badge-pill';
+    bm.textContent = merged ? 'MERGED: Jetpack + Shield ✓' : 'original (before merge)';
+    bm.className = merged ? 'badge-pill ok' : 'badge-pill';
+
+    ['mm-a1', 'mm-a2', 'mm-a3'].forEach(id => $(id).classList.toggle('pending', !merged));
+    ['mm-b1', 'mm-b2', 'mm-b3'].forEach(id => $(id).classList.toggle('pending', !merged));
+
+    $('m-commit-a').setAttribute('aria-pressed', String(committedA));
+    $('m-commit-b').setAttribute('aria-pressed', String(committedB));
+  }
+
+  $('m-commit-a').onclick = () => { committedA = true; render(); };
+  $('m-commit-b').onclick = () => { committedB = true; render(); };
+  $('m-merge').onclick = () => {
+    committedA = true;
+    committedB = true;
+    merged = true;
+    render();
+  };
+  $('m-reset').onclick = () => { committedA = false; committedB = false; merged = false; render(); };
+  render();
+})();
+
+document.querySelectorAll('.quiz .btn').forEach(b => b.onclick = () => b.classList.add(b.dataset.ok === '1' ? 'right' : 'wrong'));
+</script>
+</html>
