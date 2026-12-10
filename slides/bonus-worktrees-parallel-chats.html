@@ -349,7 +349,7 @@ body.show-notes .notes-panel { display: block; }
 
 <!-- SLIDE 9: GAME DIRECTOR PLAYBOOK -->
 <section class="slide" aria-label="Game Director playbook for parallel chats">
-<aside class="notes" data-time="2 min"><ul><li><strong>Best practices:</strong> Give students a dead-simple rule of thumb for picking which features to run side-by-side.</li><li>Good pairs touch different parts of the game (art/UI + enemy AI + sound effects). Bad pairs rewrite the exact same system at the same time (e.g., two chats both rewriting the entire player movement physics).</li><li>Remind them: start with <strong>2 chats</strong> first! Once 2 feels easy, try 3.</li></ul></aside>
+<aside class="notes" data-time="2 min"><ul><li><strong>Best practices:</strong> Give students a dead-simple rule of thumb for picking which features to run side-by-side.</li><li>Good pairs touch different parts of the game (art/UI + enemy AI + sound effects). Bad pairs rewrite the exact same system at the same time (e.g., two chats both rewriting the entire player movement physics).</li><li>Remind them: once you get the rhythm with 2 or 3 chats, you can scale way up!</li></ul></aside>
 <div class="eyebrow">Game director playbook · smart pairing</div>
 <h2>What to run in parallel (and what <em>not</em> to)</h2>
 <div class="cols">
@@ -367,7 +367,7 @@ body.show-notes .notes-panel { display: block; }
     <ul class="tight">
       <li><strong>Chat 1:</strong> Rewrite all player movement<br><strong>Chat 2:</strong> Also rewrite player movement</li>
       <li><strong>Chat 1:</strong> Rename every file in the project<br><strong>Chat 2:</strong> Edit those same files</li>
-      <li><strong>Too many at once:</strong> Start with <strong>2 chats</strong>, not 8!</li>
+      <li><strong>Forgetting to merge:</strong> Don't leave finished worktrees sitting unmerged forever!</li>
     </ul>
     <p class="small bad">If two chats rewrite the exact same thing, they'll cause merge conflicts.</p>
   </div>
@@ -419,6 +419,29 @@ body.show-notes .notes-panel { display: block; }
   <li><div><strong>Immediately open Chat 2 in a second worktree.</strong><small>Don't walk away! Tell Chat 2: <code>"Create a worktree for [feature-2] and build..."</code></small></div></li>
   <li><div><strong>Test, commit, and merge both into <code>main</code>!</strong><small>Play your game and show a neighbor BOTH features working together — built in half the time!</small></div></li>
 </ol>
+</section>
+
+<!-- SLIDE 12: FINALE — SCALE TO DOZENS -->
+<section class="slide" aria-label="Scale up to dozens of worktrees and chats">
+<aside class="notes" data-time="1 min"><ul><li><strong>Mic-drop finish:</strong> Remind them that 2 chats is just the warm-up!</li><li>There is no limit at 2 or 3 — once you know worktrees, you can spin up <strong>dozens of worktrees and chats</strong> and build <strong>tons of features in parallel</strong>, like running your own full game studio from one laptop!</li></ul></aside>
+<div class="eyebrow">The big picture · no speed limit</div>
+<h2>2 chats is just the start — run <em>dozens</em> in parallel</h2>
+<p class="lede" style="max-width:46ch">Once you know worktrees, you aren't stuck at 2 or 3 chats. You can spin up <strong>dozens of worktrees &amp; chats</strong> and add <strong>tons of features in parallel</strong> — like running a whole game studio from one laptop.</p>
+<div class="plan" style="gap:12px">
+  <span><strong>wt-01</strong> Jetpack</span>
+  <span><strong>wt-02</strong> Boss AI</span>
+  <span><strong>wt-03</strong> Lava Level</span>
+  <span><strong>wt-04</strong> Shield</span>
+  <span><strong>wt-05</strong> Sound FX</span>
+  <span><strong>wt-06</strong> Pause Menu</span>
+  <span><strong>wt-07</strong> High Scores</span>
+  <span><strong>wt-08</strong> Particle Trails</span>
+  <span><strong>wt-09</strong> Shop &amp; Coins</span>
+  <span><strong>wt-10</strong> Skins</span>
+  <span><strong>wt-11</strong> Achievements</span>
+  <span><strong>wt-12+</strong> Your next big idea...</span>
+</div>
+<p class="callout" style="margin-top:auto">Each worktree stays safe, Git merges them all into <em>main</em>, and you ship <em>tons of features</em> at the same time!</p>
 </section>
 
 </main></div>
