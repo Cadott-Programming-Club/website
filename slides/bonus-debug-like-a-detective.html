@@ -1,0 +1,1030 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bonus: Stop Saying "It's Broken!" — Debug Like a Detective</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Graduate&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root {
+  --ink: #07090b;
+  --panel: #12161a;
+  --line: #2a3037;
+  --gold: #ffd21f;
+  --paper: #f5f2e8;
+  --muted: #a8b0b8;
+  --good: #5fd38d;
+  --bad: #ff7a6b;
+  --cyan: #6bd6ff;
+  --purple: #c59bff;
+  --trace: rgba(255, 210, 31, .14);
+  --display: "Graduate", "Rockwell Extra Bold", Georgia, serif;
+  --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--ink); color: var(--paper); font-family: var(--body); overflow: hidden; }
+.viewport { position: fixed; inset: 0; display: grid; place-items: center; padding-inline: 16px; }
+.stage { width: 1600px; height: 900px; position: absolute; top: 50%; left: 50%; transform-origin: center; flex: none; }
+.slide {
+  position: absolute; inset: 0; padding: 54px 96px 64px; display: flex; flex-direction: column; gap: 22px;
+  background:
+    linear-gradient(90deg, var(--trace) 1px, transparent 1px) 0 0 / 80px 80px,
+    linear-gradient(var(--trace) 1px, transparent 1px) 0 0 / 80px 80px,
+    var(--ink);
+  border: 1px solid var(--line);
+  opacity: 0; visibility: hidden; transition: opacity .35s ease;
+}
+.slide.on { opacity: 1; visibility: visible; }
+.slide::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 18px;
+  background: repeating-linear-gradient(-45deg, var(--gold) 0 28px, var(--ink) 28px 56px); }
+.eyebrow { font-family: var(--mono); font-size: 23px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+h1, h2 { font-family: var(--display); font-weight: 400; margin: 0; text-wrap: balance; line-height: 1.04; text-transform: uppercase; }
+h1 { font-size: 80px; }
+h2 { font-size: 60px; }
+h1 em, h2 em { font-style: normal; color: var(--gold); }
+p, li { font-size: 29px; line-height: 1.36; margin: 0; }
+.lede { font-size: 33px; color: var(--muted); max-width: 38ch; }
+.muted { color: var(--muted); }
+.gold { color: var(--gold); }
+.good { color: var(--good); }
+.bad { color: var(--bad); }
+.cyan { color: var(--cyan); }
+.small { font-size: 23px; }
+.big-q { font-family: var(--display); font-size: 74px; line-height: 1.08; text-transform: uppercase; text-wrap: balance; margin: auto 0; max-width: 23ch; }
+.big-q em { font-style: normal; color: var(--gold); }
+.plan { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 2px; }
+.plan span { font-family: var(--mono); font-size: 19px; background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--gold); padding: 7px 12px; color: var(--paper); }
+.plan strong { color: var(--gold); margin-right: 6px; }
+.cue { font-family: var(--mono); font-size: 19px; line-height: 1.3; background: rgba(255,210,31,.09); border: 1px solid rgba(255,210,31,.45); border-left: 5px solid var(--gold); padding: 8px 14px; color: var(--paper); }
+.cue strong { color: var(--gold); text-transform: uppercase; margin-right: 6px; }
+.callout { font-size: 28px; border-left: 8px solid var(--gold); padding-left: 22px; }
+.callout em { font-style: normal; color: var(--gold); }
+.title { flex-direction: row; align-items: center; gap: 48px; }
+.title .words { display: flex; flex-direction: column; gap: 20px; flex: 1; min-width: 0; }
+.title img { width: 400px; height: 400px; object-fit: cover; border-radius: 50%; border: 6px solid var(--gold); box-shadow: 0 0 80px rgba(255,210,31,.25); flex: none; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; flex: 1; min-height: 0; }
+.cols.three { grid-template-columns: 1fr 1fr 1fr; gap: 24px; }
+.panel { background: var(--panel); border: 1px solid var(--line); padding: 24px 28px; display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; }
+.panel.top { border-top: 8px solid var(--gold); }
+.panel.top-good { border-top: 8px solid var(--good); }
+.panel.top-bad { border-top: 8px solid var(--bad); }
+.panel.top-cyan { border-top: 8px solid var(--cyan); }
+.panel h3 { font-family: var(--display); font-weight: 400; font-size: 34px; margin: 0; text-transform: uppercase; color: var(--gold); }
+.panel.top-good h3 { color: var(--good); }
+.panel.top-bad h3 { color: var(--bad); }
+.panel.top-cyan h3 { color: var(--cyan); }
+.panel p, .panel li { font-size: 26px; }
+ul.tight { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 11px; }
+ul.tight li::marker { color: var(--gold); }
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; counter-reset: s; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 68px 1fr; align-items: baseline; font-size: 30px; line-height: 1.26; }
+.steps li::before { content: counter(s); font-family: var(--display); font-size: 48px; color: var(--gold); }
+.steps code, code { font-family: var(--mono); color: var(--gold); font-size: .88em; }
+.steps small { display: block; font-size: 23px; color: var(--muted); margin-top: 4px; }
+
+.btn { font: 600 22px var(--mono); background: var(--panel); color: var(--paper); border: 2px solid var(--line); padding: 10px 18px; cursor: pointer; }
+.btn:hover { border-color: var(--gold); color: var(--gold); }
+.btn.primary { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+.btn.primary:hover { color: var(--ink); filter: brightness(1.08); }
+.btn.good-btn { background: rgba(95,211,141,.16); color: var(--good); border-color: var(--good); }
+.btn.good-btn:hover { background: var(--good); color: var(--ink); }
+.btn.good-btn[aria-pressed=true] { background: var(--good); color: var(--ink); border-color: var(--good); }
+.btn.bad-btn { background: rgba(255,122,107,.16); color: var(--bad); border-color: var(--bad); }
+.btn.bad-btn:hover { background: var(--bad); color: var(--ink); }
+.btn.bad-btn[aria-pressed=true] { background: var(--bad); color: var(--ink); border-color: var(--bad); }
+.btn[aria-pressed=true] { background: rgba(255,210,31,.16); border-color: var(--gold); color: var(--gold); }
+.btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+
+details { background: var(--panel); padding: 14px 22px; border-left: 6px solid var(--gold); }
+summary { font: 600 23px var(--mono); color: var(--gold); cursor: pointer; }
+details p { margin-top: 10px; font-size: 24px; }
+summary:focus-visible { outline: 3px solid var(--gold); }
+
+.quiz { display: flex; flex-direction: column; gap: 22px; }
+.quiz .q { font-size: 30px; font-weight: 700; }
+.quiz .opts { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+.quiz .btn { font-size: 21px; padding: 10px 16px; }
+.quiz .btn.right { background: var(--good); border-color: var(--good); color: var(--ink); }
+.quiz .btn.wrong { background: transparent; border-color: var(--bad); color: var(--bad); text-decoration: line-through; }
+
+.stat-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.stat-box { background: var(--panel); border: 1px solid var(--line); border-left: 6px solid var(--gold); padding: 14px 20px; }
+.stat-box .num { font-family: var(--display); font-size: 44px; color: var(--gold); line-height: 1; }
+.stat-box .lbl { font-family: var(--mono); font-size: 19px; color: var(--muted); margin-top: 4px; }
+
+.cmd { background: var(--ink); border: 1px solid var(--line); border-left: 4px solid var(--gold); padding: 12px 16px; font-family: var(--mono); font-size: 21px; color: var(--paper); overflow-x: auto; line-height: 1.4; }
+
+.badge-pill { display: inline-block; font-family: var(--mono); font-size: 16px; padding: 3px 10px; border: 1px solid var(--line); background: var(--ink); color: var(--muted); }
+.badge-pill.ok { border-color: var(--good); color: var(--good); background: rgba(95,211,141,.1); }
+.badge-pill.bad { border-color: var(--bad); color: var(--bad); background: rgba(255,122,107,.1); }
+.badge-pill.cyan { border-color: var(--cyan); color: var(--cyan); background: rgba(107,214,255,.1); }
+.badge-pill.gold { border-color: var(--gold); color: var(--gold); background: rgba(255,210,31,.12); }
+
+/* Bug Report Upgrader */
+.upgrader-grid { display: grid; grid-template-columns: 1.25fr 0.95fr; gap: 22px; flex: 1; min-height: 0; }
+.prompt-box { background: var(--ink); border: 1px solid var(--line); padding: 16px 18px; font-family: var(--mono); font-size: 20px; line-height: 1.48; flex: 1; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+.clue-line { display: flex; gap: 10px; align-items: baseline; padding: 6px 10px; border-left: 4px solid var(--line); background: rgba(255,255,255,.02); }
+.clue-line.c-err { border-left-color: var(--bad); background: rgba(255,122,107,.08); }
+.clue-line.c-vis { border-left-color: var(--cyan); background: rgba(107,214,255,.08); }
+.clue-line.c-exp { border-left-color: var(--gold); background: rgba(255,210,31,.08); }
+.clue-line.c-rule { border-left-color: var(--good); background: rgba(95,211,141,.1); }
+.clue-tag { font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: 2px 7px; border-radius: 3px; flex: none; }
+.c-err .clue-tag { background: var(--bad); color: var(--ink); }
+.c-vis .clue-tag { background: var(--cyan); color: var(--ink); }
+.c-exp .clue-tag { background: var(--gold); color: var(--ink); }
+.c-rule .clue-tag { background: var(--good); color: var(--ink); }
+.vibe-bubble { font-family: var(--mono); font-size: 28px; color: var(--bad); padding: 26px 20px; border: 2px dashed var(--bad); background: rgba(255,122,107,.07); margin: auto 0; text-align: center; }
+.turn-meter { display: flex; align-items: center; gap: 14px; background: var(--ink); border: 1px solid var(--line); padding: 12px 16px; }
+.turn-num { font-family: var(--display); font-size: 46px; line-height: 1; min-width: 110px; }
+.ai-log { display: flex; flex-direction: column; gap: 9px; font-family: var(--mono); font-size: 18px; line-height: 1.38; flex: 1; }
+.ai-step { padding: 8px 12px; background: var(--ink); border-left: 4px solid var(--line); }
+.ai-step.bad { border-left-color: var(--bad); color: #ffb4ab; }
+.ai-step.good { border-left-color: var(--good); color: #bdf2d1; }
+
+/* Animated canvases */
+canvas.anim { background: var(--ink); border: 2px solid var(--line); width: 100%; height: auto; display: block; }
+.anim-panel { background: var(--panel); border: 1px solid var(--line); border-top: 8px solid var(--gold); padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+
+.slide:has(.cue) { padding: 42px 84px 48px; gap: 14px; }
+.slide:has(.cue) h2 { font-size: 52px; }
+.slide:has(.cue) .panel { padding: 18px 22px; gap: 12px; }
+
+.notes { display: none; }
+.notes-panel { position: fixed; left: 0; right: 0; bottom: 0; max-height: 46vh; overflow: auto; background: #f5f2e8; color: #07090b; border-top: 6px solid var(--gold); padding: 14px 24px 64px 24px; z-index: 4; display: none; font: 19px/1.45 var(--body); }
+body.show-notes .notes-panel { display: block; }
+.notes-panel h4 { margin: 0 0 6px; font: 600 15px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.notes-panel ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; }
+.notes-panel li { font-size: 19px; line-height: 1.45; }
+.notes-panel code { color: #07090b; background: #e4dcc0; padding: 1px 6px; font-size: 17px; }
+
+.nav { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 8px; align-items: center; z-index: 5; }
+.nav button { font: 600 15px var(--mono); background: var(--panel); color: var(--paper); border: 1px solid var(--line); padding: 8px 12px; cursor: pointer; }
+.nav button:hover { border-color: var(--gold); color: var(--gold); }
+.count { font: 15px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; padding-inline: 6px; }
+@media (prefers-reduced-motion: reduce) { .slide { transition: none; } }
+</style>
+<div class="viewport"><main class="stage" id="stage">
+
+<!-- SLIDE 1: TITLE -->
+<section class="slide title on" aria-label="Bonus lesson title">
+<aside class="notes" data-time="1 min"><ul>
+  <li><strong>Say out loud:</strong> "Today we're killing the #1 habit that wrecks AI-built games: typing 'it's broken, fix it' ten times in a row. You're going to learn how to debug like a detective so Antigravity fixes bugs in one shot."</li>
+  <li><strong>Click / Do:</strong> Leave this title slide up while students settle in, then press Right Arrow to start with a quick room poll.</li>
+  <li><strong>Takeaway:</strong> Great AI builders don't yell 'fix it' — they hand the AI clear clues so it fixes the exact bug without breaking the rest of the game.</li>
+</ul></aside>
+<div class="words">
+  <div class="eyebrow">Bonus Lesson · Smarter AI Debugging</div>
+  <h1>Stop saying <em>"it's broken!"</em> Debug like a detective</h1>
+  <p class="lede">Break the #1 vibe-coder habit. Hand Antigravity the right clues so it fixes your bug in 1 turn instead of wrecking working code for 10.</p>
+  <div class="plan">
+    <span><strong>Trap:</strong> The blindfolded mechanic</span>
+    <span><strong>Method:</strong> 4 Detective Clues</span>
+    <span><strong>Lab:</strong> Bug Report Upgrader</span>
+  </div>
+</div>
+<img alt="Cadott hornet mascot on a circuit board" src="/assets/hornet.jpg">
+</section>
+
+<!-- SLIDE 2: WARM-UP -->
+<section class="slide" aria-label="Warm-up">
+<aside class="notes" data-time="2 min"><ul>
+  <li><strong>Say out loud:</strong> "Show of hands — who has ever typed 'it doesn't work, fix it' into Antigravity, watched it edit five files, and somehow your game ended up MORE broken than when you started?"</li>
+  <li><strong>Click / Do:</strong> Wait for hands and laughs around the room — almost everyone will raise a hand. Advance to Slide 3 once they're nodding.</li>
+  <li><strong>Takeaway:</strong> That spiral isn't because the AI is dumb — it's because "fix it" gives the AI zero clues to work with.</li>
+</ul></aside>
+<div class="eyebrow">Warm-up · be honest</div>
+<p class="big-q">Ever type <em>"fix it"</em> six times — and watch your game get <em>more broken</em> every turn?</p>
+<p class="lede">It happens to every new AI coder. Let's see <strong>why</strong> it happens — and the 4-clue trick that stops it cold.</p>
+</section>
+
+<!-- SLIDE 3: THE BLINDFOLDED MECHANIC -->
+<section class="slide" aria-label="Why fix it turns AI into a blindfolded mechanic">
+<aside class="notes" data-time="3 min"><ul>
+  <li><strong>Say out loud:</strong> "Imagine taking your bike to a mechanic, putting a blindfold on them, and saying 'it's broken, fix it!' They'd start unscrewing the handlebars and popping the tires just guessing. That's literally what happens when you type 'it's broken' to an AI."</li>
+  <li><strong>Click / Do:</strong> Point to the left panel (what we assume AI knows) vs. the right panel (what AI actually sees — zero screen, zero errors, pure guessing).</li>
+  <li><strong>Takeaway:</strong> Antigravity can't see your Godot window or read your mind — without clues, it swings a wrench in the dark.</li>
+</ul></aside>
+<div class="eyebrow">The trap · why guessing breaks working code</div>
+<h2 style="font-size:54px">"Fix it" = a <em>blindfolded mechanic</em> swinging a wrench</h2>
+<div class="cols">
+  <div class="panel top">
+    <h3>What you think AI sees</h3>
+    <ul class="tight">
+      <li>Your Godot game window open on your screen.</li>
+      <li>The exact red error line in your Output panel.</li>
+      <li>Which button you pressed and what you <em>wanted</em> to happen.</li>
+    </ul>
+  </div>
+  <div class="panel top-bad">
+    <h3>What AI actually sees</h3>
+    <ul class="tight">
+      <li><strong>Nothing on your screen</strong> unless you show it!</li>
+      <li>Only the 3 words you typed: <code>"it's broken fix it"</code>.</li>
+      <li>So it <strong>guesses wildly</strong>, rewrites working files, and creates 3 brand-new bugs!</li>
+    </ul>
+  </div>
+</div>
+<p class="callout">When you give zero clues, the AI has to <em>guess</em> — and guesses wreck code that already worked.</p>
+</section>
+
+<!-- SLIDE 4: INTERACTIVE DEMO #1 — BLINDFOLDED MECHANIC VS DETECTIVE HORNET -->
+<section class="slide" aria-label="Blindfolded Mechanic vs Detective Hornet demo">
+<aside class="notes" data-time="4 min"><ul>
+  <li><strong>Say out loud:</strong> "Watch our Hornet try to fix ONE broken jump wire. First, let's just yell 'fix it!' and see what happens to the rest of the game... Now let's hand Hornet the clues first and run it again!"</li>
+  <li><strong>Click / Do:</strong> Keep <strong>Mode: Just say "fix it"</strong> selected and click <strong>Run AI Fix!</strong> Let the room watch Hornet smash Score HUD, Enemy AI, Sound FX, and Save File while Jump stays broken. Then click <strong>Mode: Give Clues First</strong> and click <strong>Run AI Fix!</strong> again.</li>
+  <li><strong>Takeaway:</strong> Blindfolded guessing destroys 4 working features; detective clues find the 1 broken wire and fix it cleanly on the first try.</li>
+</ul></aside>
+<div class="eyebrow">Live demo · watch the wrench vs. the magnifying glass</div>
+<h2>Blindfolded mechanic vs. <em>detective hornet</em></h2>
+<div class="cue"><strong>Try both modes:</strong> Click <strong>Run AI Fix!</strong> in <em>Just say "fix it"</em> mode first — then switch to <em>Give Clues First</em> and watch the difference!</div>
+<div class="anim-panel live">
+  <canvas class="anim" id="detective-canvas" width="1380" height="430" aria-label="Animated comparison of Blindfolded Hornet randomly smashing working game modules versus Detective Hornet using clues to fix the single broken Jump wire"></canvas>
+  <div class="row">
+    <button class="btn bad-btn" id="det-mode-blind" aria-pressed="true">Mode: Just say "fix it"</button>
+    <button class="btn good-btn" id="det-mode-clue" aria-pressed="false">Mode: Give Clues First</button>
+    <button class="btn primary" id="det-go">Run AI Fix!</button>
+    <button class="btn" id="det-reset" style="margin-left:auto">Reset</button>
+  </div>
+</div>
+</section>
+
+<!-- SLIDE 5: THE 4 DETECTIVE CLUES -->
+<section class="slide" aria-label="The 4 Detective Clues">
+<aside class="notes" data-time="3 min"><ul>
+  <li><strong>Say out loud:</strong> "Every pro engineer uses the exact same 4 clues before touching code. You don't need to know the answer — you just need to hand Antigravity these 4 pieces of evidence."</li>
+  <li><strong>Click / Do:</strong> Read through all 4 steps briskly, emphasizing Step 4 — the Magic Rule — as the brake pedal that stops AI from wrecking your files.</li>
+  <li><strong>Takeaway:</strong> Error log + Screenshot + Expected vs. Actual + "Explain first" turns Antigravity from a wild guesser into a laser-focused debugger.</li>
+</ul></aside>
+<div class="eyebrow">The detective method · 4 clues every time</div>
+<h2>The <em>4 detective clues</em></h2>
+<ol class="steps">
+  <li><div><strong>Exact error message / console log.</strong><small>Copy-paste the exact red text from Godot's <code>Debugger</code> or <code>Output</code> panel — never summarize it as "some red error."</small></div></li>
+  <li><div><strong>Screenshot or short screen recording.</strong><small>Drag or paste a screenshot of your game window (or Inspector / Scene Tree) right into Antigravity!</small></div></li>
+  <li><div><strong>Expected vs. Actual behavior.</strong><small>One clear sentence: <code>"I pressed Space to jump (expected), but the player didn't move (actual)."</code></small></div></li>
+  <li><div><strong>The Magic Rule — pause before editing!</strong><small>End your prompt with: <code>"Find the root cause and explain it to me BEFORE changing any code."</code></small></div></li>
+</ol>
+</section>
+
+<!-- SLIDE 6: CLUES 1–3 IN GODOT + ANTIGRAVITY -->
+<section class="slide" aria-label="How to gather Clues 1 to 3 in Godot">
+<aside class="notes" data-time="3 min"><ul>
+  <li><strong>Say out loud:</strong> "Where do you actually get these clues in Godot? Look at the bottom of Godot — the Output and Debugger tabs literally tell you the file name and line number. And Antigravity has eyes — you can drag a screenshot straight into the chat!"</li>
+  <li><strong>Click / Do:</strong> Walk left to right across the 3 cards (Error, Visual, Expected vs. Actual) so students know the exact shortcuts on their laptops.</li>
+  <li><strong>Takeaway:</strong> Taking 15 seconds to copy the error and drop a screenshot saves 15 minutes of broken-game frustration.</li>
+</ul></aside>
+<div class="eyebrow">Field guide · gathering clues in 15 seconds</div>
+<h2>Show Antigravity <em>what you see</em></h2>
+<div class="cols three">
+  <div class="panel top-bad">
+    <h3>1. Exact Error</h3>
+    <ul class="tight">
+      <li>Open Godot's bottom <strong>Debugger → Errors</strong> or <strong>Output</strong> tab.</li>
+      <li>Copy the <strong>exact line</strong> — file name + line number!</li>
+    </ul>
+    <div class="cmd" style="font-size:17px;margin-top:auto">Invalid call. Nonexistent function 'jmup' in base 'CharacterBody2D' (player.gd:42)</div>
+  </div>
+  <div class="panel top-cyan">
+    <h3>2. Screenshot / Clip</h3>
+    <ul class="tight">
+      <li>Antigravity can <strong>read images</strong>!</li>
+      <li>Grab a screenshot of the glitchy screen, Scene Tree, or Node Inspector and paste it in chat.</li>
+    </ul>
+    <p class="small cyan" style="margin-top:auto">Visual bug? A 2-second screenshot beats 10 paragraphs.</p>
+  </div>
+  <div class="panel top">
+    <h3>3. Expected vs. Actual</h3>
+    <ul class="tight">
+      <li><strong>What I did:</strong> Pressed Space near a ledge.</li>
+      <li><strong>Expected:</strong> Player jumps up.</li>
+      <li><strong>Actual:</strong> Nothing happens &amp; console logs red error.</li>
+    </ul>
+    <p class="small gold" style="margin-top:auto">Never say "doesn't work" — say what happened!</p>
+  </div>
+</div>
+</section>
+
+<!-- SLIDE 7: CLUE 4 — THE MAGIC RULE -->
+<section class="slide" aria-label="Clue 4: The Magic Rule">
+<aside class="notes" data-time="3 min"><ul>
+  <li><strong>Say out loud:</strong> "Here is the single best sentence in all of AI coding. Say it with me: 'Find the root cause and explain it to me BEFORE changing any code.' It forces the AI to stop, read, and think before swinging any wrench."</li>
+  <li><strong>Click / Do:</strong> Compare the red "Code First" panel against the green "Explain First" panel, then point to the gold copy-paste prompt at the bottom.</li>
+  <li><strong>Takeaway:</strong> Making the AI explain the root cause first catches wrong guesses BEFORE they ever touch your files — and teaches you how your own game works.</li>
+</ul></aside>
+<div class="eyebrow">Clue #4 · the magic brake pedal</div>
+<h2>Explain the cause <em>before</em> changing code</h2>
+<div class="cols">
+  <div class="panel top-bad">
+    <h3>Without the Magic Rule</h3>
+    <ul class="tight">
+      <li>AI panics and immediately starts rewriting 4 different scripts.</li>
+      <li>It might fix a symptom while leaving the real bug alive.</li>
+      <li>Now you have a bigger mess — and zero idea what changed!</li>
+    </ul>
+  </div>
+  <div class="panel top-good">
+    <h3>With the Magic Rule</h3>
+    <ul class="tight">
+      <li>AI slows down, reads the exact file &amp; line, and finds the <strong>root cause</strong>.</li>
+      <li>It explains the bug in plain English: <em>"Line 42 has a typo: <code>jmup</code>."</em></li>
+      <li>You say <strong>"Go fix it!"</strong> → clean 1-line surgical fix!</li>
+    </ul>
+  </div>
+</div>
+<div class="cmd" style="font-size:23px;border-left-width:6px"><strong>Copy this sentence:</strong> "Find the root cause and explain it to me BEFORE changing any code."</div>
+</section>
+
+<!-- SLIDE 8: INTERACTIVE DEMO #2 — BUG REPORT UPGRADER -->
+<section class="slide" aria-label="Interactive Bug Report Upgrader">
+<aside class="notes" data-time="4 min"><ul>
+  <li><strong>Say out loud:</strong> "Let's test this on 3 real bugs from our club! Here's Bug 1: 'Game crashed!' Look at what happens when a vibe coder sends that... Now let's hit Upgrade to Detective Report and watch the turn counter drop from 10 to 1!"</li>
+  <li><strong>Click / Do:</strong> Click through all 3 bug buttons (<strong>Game crashed!</strong>, <strong>Enemy won't move</strong>, <strong>Button does nothing</strong>), toggling between <strong>Vibe-Coder Prompt</strong> and <strong>Detective Bug Report</strong> on each one.</li>
+  <li><strong>Takeaway:</strong> Better clues don't just make fixes cleaner — they make them 10× faster and save your AI usage quota.</li>
+</ul></aside>
+<div class="eyebrow">Interactive lab · bug report upgrader</div>
+<h2>Upgrade 3 real club bugs: <em>10 turns → 1 turn</em></h2>
+<div class="cue"><strong>Pick a club bug below</strong>, then toggle between the <em>Vibe-Coder Prompt</em> and the <em>Detective Bug Report</em> to see how Antigravity responds!</div>
+<div class="row live">
+  <button class="btn" id="bug-0" aria-pressed="true">1. "Game crashed!"</button>
+  <button class="btn" id="bug-1" aria-pressed="false">2. "Enemy won't move"</button>
+  <button class="btn" id="bug-2" aria-pressed="false">3. "Button does nothing"</button>
+  <button class="btn primary" id="bug-toggle" style="margin-left:auto">Upgrade to Detective Report →</button>
+</div>
+<div class="upgrader-grid live">
+  <div class="panel top-bad" id="upg-left-panel" style="padding:16px 20px;gap:12px">
+    <div class="row" style="justify-content:space-between">
+      <h3 id="upg-left-title" style="font-size:26px">Vibe-Coder Prompt (No Clues)</h3>
+      <span class="badge-pill bad" id="upg-left-badge">0 / 4 CLUES</span>
+    </div>
+    <div class="prompt-box" id="upg-prompt-box"></div>
+  </div>
+  <div class="panel top-bad" id="upg-right-panel" style="padding:16px 20px;gap:12px">
+    <div class="row" style="justify-content:space-between">
+      <h3 id="upg-right-title" style="font-size:26px">What Antigravity Does</h3>
+      <span class="badge-pill bad" id="upg-right-badge">GUESSING BLIND</span>
+    </div>
+    <div class="turn-meter">
+      <div class="turn-num bad" id="upg-turns">9 TURNS</div>
+      <div class="small muted" id="upg-turn-desc">Random edits, new bugs, wasted quota</div>
+    </div>
+    <div class="ai-log" id="upg-ai-log"></div>
+  </div>
+</div>
+</section>
+
+<!-- SLIDE 9: DETECTIVE PLAYBOOK -->
+<section class="slide" aria-label="Detective debugging playbook">
+<aside class="notes" data-time="2 min"><ul>
+  <li><strong>Say out loud:</strong> "Keep these pro habits in your back pocket whenever a bug shows up. Fix ONE bug at a time, test right away, and if a chat ever starts spinning in circles — stop, undo with Git, and start a fresh chat with clean clues."</li>
+  <li><strong>Click / Do:</strong> Highlight the left green list (habits to build) and the right red list (traps to dodge), ending on the golden rule callout.</li>
+  <li><strong>Takeaway:</strong> You're the lead detective — control the pace, fix one bug at a time, and never let a confused chat keep guessing.</li>
+</ul></aside>
+<div class="eyebrow">Detective playbook · pro habits</div>
+<h2>How pros keep bugs from <em>multiplying</em></h2>
+<div class="cols">
+  <div class="panel top-good">
+    <h3>Do this (Detective)</h3>
+    <ul class="tight">
+      <li><strong>Fix 1 bug at a time</strong> — don't pile 5 unrelated bugs into one prompt.</li>
+      <li><strong>Test right after the fix</strong> to prove it actually worked.</li>
+      <li><strong>Commit working checkpoints</strong> so you can always undo a bad edit cleanly.</li>
+    </ul>
+  </div>
+  <div class="panel top-bad">
+    <h3>Avoid this (Vibe Coder)</h3>
+    <ul class="tight">
+      <li>Typing <code>"still broken try again"</code> 8 times in the same tangled chat.</li>
+      <li>Letting AI rewrite working features while chasing a tiny typo.</li>
+      <li>Ignoring red error messages in Godot's Output panel.</li>
+    </ul>
+  </div>
+</div>
+<p class="callout">Stuck after 2 tries? <em>Undo with Git, open a fresh chat,</em> and paste your 4 Detective Clues cleanly.</p>
+</section>
+
+<!-- SLIDE 10: QUIZ -->
+<section class="slide" aria-label="Did it stick quiz">
+<aside class="notes" data-time="2 min"><ul>
+  <li><strong>Say out loud:</strong> "Quick room check! Shout out A, B, or C for each one — let's see if Detective Mode stuck."</li>
+  <li><strong>Click / Do:</strong> Read each question out loud, let the room vote, then click the chosen button to reveal green (right) or red strikethrough (wrong).</li>
+  <li><strong>Takeaway:</strong> Answers: (1) It guesses blindly and breaks working code, (2) Error + Screenshot + Expected/Actual + Explain First, (3) It makes the AI find the real root cause before touching your files.</li>
+</ul></aside>
+<div class="eyebrow">Quick check · vote, then click</div>
+<h2>Did it stick?</h2>
+<div class="quiz live">
+  <div>
+    <div class="q">1. Why is typing "it's broken, fix it" 5 times so dangerous?</div>
+    <div class="opts">
+      <button class="btn" data-ok="0">It uses too many capital letters</button>
+      <button class="btn" data-ok="1">The AI has to guess blindly and often breaks working code</button>
+      <button class="btn" data-ok="0">Godot deletes your project after 5 messages</button>
+    </div>
+  </div>
+  <div>
+    <div class="q">2. Which bug report will Antigravity fix cleanly on the FIRST try?</div>
+    <div class="opts">
+      <button class="btn" data-ok="0">"Jump is broken plz fix asap!!"</button>
+      <button class="btn" data-ok="0">"Something weird happened in level 2"</button>
+      <button class="btn" data-ok="1">Exact error line + screenshot + Expected vs. Actual + "Explain first"</button>
+    </div>
+  </div>
+  <div>
+    <div class="q">3. What does "Find the root cause and explain it to me BEFORE changing any code" do?</div>
+    <div class="opts">
+      <button class="btn" data-ok="1">Forces the AI to pinpoint the real bug before editing any files</button>
+      <button class="btn" data-ok="0">Turns off Antigravity so it can never edit code again</button>
+      <button class="btn" data-ok="0">Makes your game run at 2× speed automatically</button>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- SLIDE 11: TODAY'S 5-MINUTE MISSION -->
+<section class="slide" aria-label="Today's 5-minute detective mission">
+<aside class="notes" data-time="5 min"><ul>
+  <li><strong>Say out loud:</strong> "Laptops open! Your 5-minute mission: grab ONE real bug in your game — or if your game is spotless, make a tiny intentional typo in a script — and run a full 4-Clue Detective Bug Report in Antigravity."</li>
+  <li><strong>Click / Do:</strong> Walk the room and celebrate the first student whose Antigravity explains the exact root cause BEFORE editing a single line of code.</li>
+  <li><strong>Takeaway:</strong> Once you feel how clean a 1-turn Detective fix is, you'll never go back to typing "fix it" again!</li>
+</ul></aside>
+<div class="eyebrow">Today's 5-minute mission · try it right now</div>
+<h2>Mission: solve 1 bug in <em>1 clean turn</em></h2>
+<ol class="steps">
+  <li><div><strong>Find 1 real bug in your Godot game or app.</strong><small>No bugs right now? Test a tricky edge case (spam jump, walk into a corner, click a menu twice) to hunt one down!</small></div></li>
+  <li><div><strong>Collect Clues 1–3 before typing anything.</strong><small>Copy the exact Godot error (if any), grab a screenshot, and write 1 Expected vs. Actual sentence.</small></div></li>
+  <li><div><strong>Add the Magic Rule and hit Send.</strong><small>Paste: <code>"Find the root cause and explain it to me BEFORE changing any code."</code></small></div></li>
+  <li><div><strong>Read the explanation, approve the fix, and test!</strong><small>Show a neighbor your 1-turn surgical fix — zero working features harmed!</small></div></li>
+</ol>
+</section>
+
+</main></div>
+<div class="notes-panel" id="notes-panel"></div>
+
+<div class="nav">
+  <button id="prev" aria-label="Previous slide">←</button>
+  <span class="count" id="count"></span>
+  <button id="next" aria-label="Next slide">→</button>
+  <button id="notes-btn" title="Show teacher notes (N)">Notes</button>
+  <button id="notes-win" title="Open notes in a second window">Notes window</button>
+  <button id="full">Full screen</button>
+</div>
+
+<script>
+(() => {
+  const stage = document.getElementById('stage');
+  const slides = [...stage.querySelectorAll('.slide')];
+  const count = document.getElementById('count');
+  let i = 0;
+  const fromHash = () => {
+    const n = parseInt((location.hash.match(/^#s(\d+)$/) || [])[1], 10);
+    return Number.isFinite(n) && n >= 1 && n <= slides.length ? n - 1 : 0;
+  };
+  const show = n => {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('on', k === i));
+    count.textContent = `${i + 1} / ${slides.length}`;
+    try { history.replaceState(null, '', `#s${i + 1}`); } catch (e) {}
+    renderNotes();
+  };
+  let notesWin = null;
+  const notesHtml = () => {
+    const n = slides[i].querySelector('.notes');
+    const head = `Slide ${i + 1} of ${slides.length} · ${slides[i].getAttribute('aria-label')}${n?.dataset.time ? ' · ' + n.dataset.time : ''}`;
+    return `<h4>${head}</h4>${n ? n.innerHTML : '<p>No notes for this slide.</p>'}`;
+  };
+  const renderNotes = () => {
+    document.getElementById('notes-panel').innerHTML = notesHtml();
+    if (notesWin && !notesWin.closed) notesWin.document.getElementById('n').innerHTML = notesHtml();
+  };
+  document.getElementById('notes-btn').onclick = () => document.body.classList.toggle('show-notes');
+  document.getElementById('notes-win').onclick = () => {
+    notesWin = window.open('', 'deck-notes', 'width=720,height=820');
+    if (!notesWin) return;
+    notesWin.document.title = 'Teacher notes';
+    notesWin.document.body.innerHTML = '<style>body{font:22px/1.5 system-ui,sans-serif;margin:24px;background:#f5f2e8;color:#07090b}h4{font:600 16px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.08em}li{margin-bottom:10px}code{background:#e4dcc0;padding:1px 6px}</style><div id="n"></div>';
+    renderNotes();
+  };
+  const fit = () => {
+    const pad = document.fullscreenElement ? 0 : 32;
+    const s = Math.min((innerWidth - pad) / 1600, (innerHeight - pad) / 900);
+    stage.style.transform = `translate(-50%, -50%) scale(${s})`;
+  };
+  document.addEventListener('fullscreenchange', fit);
+  const typing = e => e.target.closest('input, textarea');
+  addEventListener('resize', fit);
+  addEventListener('keydown', e => {
+    if (typing(e) || e.target.closest('select')) return;
+    const onButton = e.target.closest('button, summary, a, select');
+    if (['ArrowRight', 'PageDown'].includes(e.key) || (!onButton && [' ', 'Enter'].includes(e.key))) { e.preventDefault(); show(i + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+    if (e.key.toLowerCase() === 'n') document.body.classList.toggle('show-notes');
+    if (e.key === 'Home') show(0);
+    if (e.key === 'End') show(slides.length - 1);
+  });
+  stage.addEventListener('click', e => {
+    if (e.target.closest('.live, a, details')) return;
+    const r = stage.getBoundingClientRect();
+    show(e.clientX < r.left + r.width / 3 ? i - 1 : i + 1);
+  });
+  document.getElementById('prev').onclick = () => show(i - 1);
+  document.getElementById('next').onclick = () => show(i + 1);
+  document.getElementById('full').onclick = () => {
+    (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch?.(() => {});
+  };
+  fit();
+  show(fromHash());
+})();
+
+const $ = id => document.getElementById(id);
+const slideOn = el => el.closest('.slide').classList.contains('on');
+const animate = (el, frame) => {
+  let last = performance.now();
+  const loop = () => {
+    const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (slideOn(el) && !document.hidden) frame(dt);
+    requestAnimationFrame(loop);
+  };
+  loop();
+};
+
+// Shared Cadott Hornet helper renderer
+function drawHornet(ctx, cx, cy, u, face, mood, t, tint) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(face < 0 ? -u : u, u);
+  const flap = Math.sin(t * (mood === 'sweat' ? 28 : 18)) * 0.28;
+  ctx.fillStyle = 'rgba(245,242,232,.85)';
+  ctx.save(); ctx.translate(-6, -12); ctx.rotate(-0.4 + flap);
+  ctx.beginPath(); ctx.ellipse(0, -5, 14, 7, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.translate(6, -12); ctx.rotate(0.3 - flap);
+  ctx.beginPath(); ctx.ellipse(0, -5, 12, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  ctx.fillStyle = tint || '#ffd21f';
+  ctx.beginPath(); ctx.moveTo(-22, -5); ctx.lineTo(-34, 0); ctx.lineTo(-22, 5); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(-22, -11, 36, 22, 9); ctx.fill();
+  ctx.fillStyle = '#07090b';
+  [-14, -5, 4].forEach(x => ctx.fillRect(x, -11, 5, 22));
+  ctx.fillStyle = '#f5a800';
+  ctx.beginPath(); ctx.roundRect(12, -10, 15, 20, 6); ctx.fill();
+  if (mood === 'dizzy') {
+    ctx.strokeStyle = '#07090b'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(18, -6); ctx.lineTo(24, 0); ctx.moveTo(24, -6); ctx.lineTo(18, 0); ctx.stroke();
+  } else if (mood === 'sweat') {
+    ctx.fillStyle = '#f5f2e8'; ctx.beginPath(); ctx.arc(21, -3, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#07090b'; ctx.beginPath(); ctx.arc(22, -3, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#07090b'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(16, -8); ctx.lineTo(25, -6); ctx.stroke();
+  } else {
+    ctx.fillStyle = '#07090b'; ctx.fillRect(19, -5, 4, 4);
+    ctx.strokeStyle = '#07090b'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.arc(21, 1, 4, 0.2, Math.PI - 0.3); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// =============================================================
+// SLIDE 4: BLINDFOLDED MECHANIC vs. DETECTIVE HORNET
+// =============================================================
+(() => {
+  const cv = $('detective-canvas'), ctx = cv.getContext('2d');
+  const W = 1380, H = 430;
+  let mode = 'blind'; // 'blind' | 'clue'
+  let state = 'idle'; // 'idle' | 'running' | 'done'
+  let t = 0, runT = 0, shake = 0, sparks = [];
+
+  const MODS = [
+    { id: 'hud',   name: 'Score HUD',  file: 'hud.gd',    x: 155, realBug: false, hitAt: 0.65, smashMsg: 'HUD GONE!' },
+    { id: 'enemy', name: 'Enemy AI',   file: 'enemy.gd',  x: 422, realBug: false, hitAt: 1.35, smashMsg: 'FROZEN!' },
+    { id: 'jump',  name: 'Jump Wire',  file: 'player.gd', x: 690, realBug: true,  hitAt: 99,   smashMsg: '' },
+    { id: 'audio', name: 'Sound FX',   file: 'audio.gd',  x: 958, realBug: false, hitAt: 2.05, smashMsg: 'NO AUDIO!' },
+    { id: 'save',  name: 'Save File',  file: 'save.gd',   x: 1225, realBug: false, hitAt: 2.75, smashMsg: 'WIPED!' },
+  ];
+  let hitDone = {};
+  let fixedJump = false;
+
+  function spawn(x, y, text, color) {
+    sparks.push({ x, y, vx: (Math.random() - .5) * 140, vy: -70 - Math.random() * 90, text, color, life: 1.35, max: 1.35 });
+  }
+
+  function reset() {
+    state = 'idle';
+    runT = 0;
+    shake = 0;
+    sparks = [];
+    hitDone = {};
+    fixedJump = false;
+  }
+
+  function launch() {
+    reset();
+    state = 'running';
+  }
+
+  function setMode(m) {
+    mode = m;
+    $('det-mode-blind').setAttribute('aria-pressed', String(m === 'blind'));
+    $('det-mode-clue').setAttribute('aria-pressed', String(m === 'clue'));
+    reset();
+  }
+
+  function drawModule(m) {
+    const w = 224, h = 132, x = m.x - w / 2, y = 232;
+    const isSmashed = !!hitDone[m.id];
+    const isBrokenBug = m.realBug && !fixedJump;
+    const isFixed = m.realBug && fixedJump;
+
+    let border = '#5fd38d', statusTxt = 'WORKING ✓', statusCol = '#5fd38d';
+    if (isSmashed) {
+      border = '#ff7a6b'; statusTxt = 'SMASHED! ✗'; statusCol = '#ff7a6b';
+    } else if (isBrokenBug) {
+      border = Math.sin(t * 10) > 0 ? '#ff7a6b' : '#ffd21f';
+      statusTxt = 'BROKEN WIRE!'; statusCol = '#ff7a6b';
+    } else if (isFixed) {
+      border = '#5fd38d'; statusTxt = 'FIXED IN 1 TURN ✓'; statusCol = '#5fd38d';
+    }
+
+    ctx.fillStyle = '#12161a';
+    ctx.strokeStyle = border;
+    ctx.lineWidth = isBrokenBug ? 4 : 3;
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, 8); ctx.fill(); ctx.stroke();
+
+    // Module title
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#f5f2e8';
+    ctx.font = '700 20px "JetBrains Mono", monospace';
+    ctx.fillText(m.name, m.x, y + 34);
+
+    ctx.fillStyle = '#a8b0b8';
+    ctx.font = '600 15px "JetBrains Mono", monospace';
+    ctx.fillText(m.file, m.x, y + 58);
+
+    // Status pill
+    ctx.fillStyle = '#07090b';
+    ctx.beginPath(); ctx.roundRect(x + 14, y + 74, w - 28, 42, 6); ctx.fill();
+    ctx.fillStyle = statusCol;
+    ctx.font = '700 16px "JetBrains Mono", monospace';
+    ctx.fillText(statusTxt, m.x, y + 100);
+
+    // Crack lines if smashed
+    if (isSmashed) {
+      ctx.strokeStyle = '#ff7a6b'; ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(x + 20, y + 14); ctx.lineTo(x + 48, y + 40); ctx.lineTo(x + 36, y + 66);
+      ctx.moveTo(x + w - 18, y + 18); ctx.lineTo(x + w - 44, y + 52);
+      ctx.stroke();
+    }
+
+    // Sparking wire indicator on the real bug
+    if (isBrokenBug) {
+      ctx.strokeStyle = '#ffd21f'; ctx.lineWidth = 3;
+      const sx = m.x + Math.sin(t * 22) * 8, sy = y - 10;
+      ctx.beginPath();
+      ctx.moveTo(m.x - 16, y); ctx.lineTo(sx - 6, sy);
+      ctx.moveTo(m.x + 16, y); ctx.lineTo(sx + 6, sy);
+      ctx.stroke();
+    }
+  }
+
+  function drawAccessories(cx, cy, face, isBlind, swingAngle) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(face < 0 ? -1 : 1, 1);
+    if (isBlind) {
+      // Blindfold band across Hornet's head/eyes
+      ctx.fillStyle = '#ff7a6b';
+      ctx.fillRect(13, -12, 24, 9);
+      ctx.strokeStyle = '#07090b'; ctx.lineWidth = 1.5;
+      ctx.strokeRect(13, -12, 24, 9);
+      // Swinging silver wrench
+      ctx.save();
+      ctx.translate(34, 8);
+      ctx.rotate(swingAngle);
+      ctx.strokeStyle = '#cfd6de'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(28, -22); ctx.stroke();
+      ctx.strokeStyle = '#cfd6de'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(32, -25, 9, 0.7, Math.PI * 2 - 0.5); ctx.stroke();
+      ctx.restore();
+    } else {
+      // Detective cap
+      ctx.fillStyle = '#ffd21f';
+      ctx.beginPath(); ctx.ellipse(25, -18, 16, 7, -0.1, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.fillRect(12, -19, 28, 4);
+      // Cyan magnifying glass
+      ctx.save();
+      ctx.translate(42, 4);
+      ctx.strokeStyle = '#ffd21f'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-4, 10); ctx.lineTo(6, 22); ctx.stroke();
+      ctx.fillStyle = 'rgba(107,214,255,.28)';
+      ctx.strokeStyle = '#6bd6ff'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(-4, -2, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function frame(dt) {
+    t += dt;
+    shake = Math.max(0, shake - dt * 10);
+
+    if (state === 'running') {
+      runT += dt;
+      if (mode === 'blind') {
+        MODS.forEach(m => {
+          if (!m.realBug && runT >= m.hitAt && !hitDone[m.id]) {
+            hitDone[m.id] = true;
+            shake = 0.85;
+            spawn(m.x, 225, 'WHACK!', '#ffd21f');
+            spawn(m.x, 200, m.smashMsg, '#ff7a6b');
+          }
+        });
+        if (runT >= 3.25) {
+          state = 'done';
+          shake = 0.6;
+        }
+      } else {
+        if (runT >= 2.2 && !fixedJump) {
+          fixedJump = true;
+          spawn(690, 215, 'ROOT CAUSE: player.gd:42', '#6bd6ff');
+          spawn(690, 185, 'FIXED CLEANLY! ✓', '#5fd38d');
+        }
+        if (runT >= 2.7) state = 'done';
+      }
+    }
+
+    ctx.save();
+    if (shake > 0) ctx.translate((Math.random() - .5) * 14 * shake, (Math.random() - .5) * 14 * shake);
+    ctx.fillStyle = '#07090b';
+    ctx.fillRect(0, 0, W, H);
+
+    // Header banner
+    ctx.textAlign = 'center';
+    ctx.font = '700 23px "JetBrains Mono", monospace';
+    if (mode === 'blind') {
+      ctx.fillStyle = state === 'done' ? '#ff7a6b' : '#ffd21f';
+      ctx.fillText(
+        state === 'done'
+          ? 'DISASTER! 4 working features smashed — and Jump Wire is STILL broken!'
+          : state === 'running'
+          ? 'VIBE CODER: "it\'s broken fix it!" — Hornet is guessing in the dark!'
+          : 'MODE: JUST SAY "FIX IT" — No error log, no screenshot, no clues',
+        W / 2, 38
+      );
+    } else {
+      ctx.fillStyle = state === 'done' ? '#5fd38d' : '#6bd6ff';
+      ctx.fillText(
+        state === 'done'
+          ? 'SURGICAL FIX IN 1 TURN! Jump Wire repaired · 0 working features harmed!'
+          : state === 'running'
+          ? 'DETECTIVE MODE: Reading error log + screenshot → pinpointing line 42...'
+          : 'MODE: GIVE CLUES FIRST — Error + Screenshot + Expected/Actual + "Explain first"',
+        W / 2, 38
+      );
+    }
+
+    // Circuit bus line connecting all 5 modules
+    ctx.strokeStyle = '#2a3037'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(155, 298); ctx.lineTo(1225, 298); ctx.stroke();
+
+    // Draw all 5 game modules
+    MODS.forEach(drawModule);
+
+    // Clue Card badge in detective mode
+    if (mode === 'clue') {
+      const glowing = state === 'running' && runT < 1.1;
+      ctx.fillStyle = '#12161a';
+      ctx.strokeStyle = glowing ? '#6bd6ff' : '#2a3037';
+      ctx.lineWidth = glowing ? 3 : 2;
+      ctx.beginPath(); ctx.roundRect(40, 68, 330, 86, 8); ctx.fill(); ctx.stroke();
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#6bd6ff';
+      ctx.font = '700 16px "JetBrains Mono", monospace';
+      ctx.fillText('CLUE PACKET RECEIVED ✓', 58, 96);
+      ctx.fillStyle = '#f5f2e8';
+      ctx.font = '600 15px "JetBrains Mono", monospace';
+      ctx.fillText('Err: player.gd:42 · Screenshot', 58, 120);
+      ctx.fillStyle = '#ffd21f';
+      ctx.fillText('Rule: Explain before editing!', 58, 142);
+    }
+
+    // Compute Hornet position, facing, mood
+    let hx = 170, hy = 135, face = 1, mood = 'happy', swing = -0.3;
+    if (mode === 'blind') {
+      if (state === 'running') {
+        mood = 'sweat';
+        swing = Math.sin(t * 22) * 0.9;
+        if (runT < 0.65) { hx = 155; hy = 152 + Math.sin(t * 14) * 14; }
+        else if (runT < 1.35) { const p = (runT - 0.65) / 0.7; hx = 155 + p * (422 - 155); hy = 148 + Math.sin(t * 14) * 14; }
+        else if (runT < 2.05) { const p = (runT - 1.35) / 0.7; hx = 422 + p * (958 - 422); hy = 138 + Math.sin(t * 14) * 16; }
+        else if (runT < 2.75) { const p = (runT - 2.05) / 0.7; hx = 958 + p * (1225 - 958); hy = 148 + Math.sin(t * 14) * 14; }
+        else { hx = 1225; hy = 148; }
+      } else if (state === 'done') {
+        hx = 1225; hy = 145 + Math.sin(t * 6) * 5; mood = 'dizzy'; face = -1; swing = 0.6;
+      } else {
+        hx = 210; hy = 135 + Math.sin(t * 5) * 6;
+      }
+    } else {
+      if (state === 'idle') {
+        hx = 445; hy = 118 + Math.sin(t * 5) * 5;
+      } else if (state === 'running') {
+        if (runT < 0.9) {
+          hx = 435; hy = 116 + Math.sin(t * 8) * 4;
+          // Scan beam onto clue card
+          ctx.fillStyle = 'rgba(107,214,255,.16)';
+          ctx.beginPath(); ctx.moveTo(395, 116); ctx.lineTo(370, 74); ctx.lineTo(370, 150); ctx.closePath(); ctx.fill();
+        } else if (runT < 1.9) {
+          const p = (runT - 0.9) / 1.0;
+          hx = 435 + p * (690 - 435);
+          hy = 116 + p * (145 - 116);
+        } else {
+          hx = 690; hy = 145 + Math.sin(t * 8) * 4;
+          // Cyan scan beam straight onto Jump Wire
+          ctx.fillStyle = 'rgba(107,214,255,.22)';
+          ctx.beginPath(); ctx.moveTo(690, 168); ctx.lineTo(610, 232); ctx.lineTo(770, 232); ctx.closePath(); ctx.fill();
+        }
+      } else {
+        hx = 690; hy = 140 + Math.sin(t * 5) * 5;
+      }
+    }
+
+    drawHornet(ctx, hx, hy, 1.4, face, mood, t, mode === 'blind' ? '#ffd21f' : '#6bd6ff');
+    drawAccessories(hx, hy, face, mode === 'blind', swing);
+
+    // Bottom scoreboard strip
+    ctx.fillStyle = '#12161a';
+    ctx.fillRect(0, 382, W, 48);
+    ctx.strokeStyle = '#2a3037'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, 382); ctx.lineTo(W, 382); ctx.stroke();
+
+    const smashedCount = Object.keys(hitDone).length;
+    ctx.textAlign = 'left';
+    ctx.font = '700 18px "JetBrains Mono", monospace';
+    ctx.fillStyle = smashedCount > 0 ? '#ff7a6b' : '#5fd38d';
+    ctx.fillText(`Working Features Broken: ${smashedCount} / 4`, 28, 412);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = fixedJump ? '#5fd38d' : '#ffd21f';
+    ctx.fillText(fixedJump ? 'Jump Bug: SOLVED ✓ (1 turn)' : 'Jump Bug: STILL BROKEN', W - 28, 412);
+
+    // Sparks
+    sparks = sparks.filter(s => s.life > 0);
+    for (const s of sparks) {
+      s.life -= dt;
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.vy += 190 * dt;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, s.life / s.max);
+      ctx.fillStyle = s.color;
+      ctx.font = '700 19px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(s.text, s.x, s.y);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  $('det-mode-blind').onclick = () => setMode('blind');
+  $('det-mode-clue').onclick = () => setMode('clue');
+  $('det-go').onclick = launch;
+  $('det-reset').onclick = reset;
+
+  frame(0);
+  animate(cv, frame);
+})();
+
+// =============================================================
+// SLIDE 8: INTERACTIVE BUG REPORT UPGRADER
+// =============================================================
+(() => {
+  const BUGS = [
+    {
+      badPrompt: '"My game crashed!! Fix it right now please"',
+      badTurns: '10 TURNS',
+      badDesc: 'AI rewrites 4 scripts guessing where the crash came from',
+      badLog: [
+        'Turn 1–3: AI guesses it\'s a physics bug and rewrites player movement.',
+        'Turn 4–6: Still crashes! AI deletes your coin spawner trying to stop it.',
+        'Turn 7–10: Now coins AND movement are broken — original crash still there!'
+      ],
+      clues: [
+        { cls: 'c-err', tag: '1 ERROR', text: 'Invalid get index \'hp\' (on base: \'null instance\') at boss.gd:28' },
+        { cls: 'c-vis', tag: '2 VISUAL', text: '[Screenshot of Godot Debugger + Scene Tree attached]' },
+        { cls: 'c-exp', tag: '3 EXP/ACT', text: 'Expected: Boss takes damage on hit. Actual: Game freezes & crashes.' },
+        { cls: 'c-rule', tag: '4 RULE', text: 'Find the root cause and explain it to me BEFORE changing any code.' }
+      ],
+      goodTurns: '1 TURN',
+      goodDesc: 'Pinpoints exact null node on line 28 — zero collateral damage',
+      goodLog: [
+        'Root Cause: boss.gd:28 looks for $Player, but your node is named Player2D.',
+        'Plan: Update the node path on line 28 (1 line changed).',
+        'Result: You approve → clean 1-line fix → game works on the first try!'
+      ]
+    },
+    {
+      badPrompt: '"Enemy won\'t move fix it"',
+      badTurns: '8 TURNS',
+      badDesc: 'AI changes speed, gravity, and collisions randomly',
+      badLog: [
+        'Turn 1–3: AI cranks enemy speed to 900 — still frozen on screen.',
+        'Turn 4–6: AI edits gravity and breaks the player\'s floor collision too.',
+        'Turn 7–8: You end up undoing 20 minutes of messy edits.'
+      ],
+      clues: [
+        { cls: 'c-err', tag: '1 ERROR', text: 'No red error in Output — script runs, velocity prints (0, 0).' },
+        { cls: 'c-vis', tag: '2 VISUAL', text: '[Screenshot of Enemy Inspector showing Speed = 0]' },
+        { cls: 'c-exp', tag: '3 EXP/ACT', text: 'Expected: Slime patrols left/right. Actual: Stands still at spawn.' },
+        { cls: 'c-rule', tag: '4 RULE', text: 'Find the root cause and explain it to me BEFORE changing any code.' }
+      ],
+      goodTurns: '1 TURN',
+      goodDesc: 'Spots @export speed = 0 in the Inspector screenshot instantly',
+      goodLog: [
+        'Root Cause: Your Inspector screenshot shows Speed was overridden to 0 in Level1.tscn.',
+        'Plan: Reset Speed to 120 in the Inspector (or code default) — no script rewrite needed!',
+        'Result: Enemy patrols smoothly in 1 turn, player physics untouched!'
+      ]
+    },
+    {
+      badPrompt: '"The Play button does nothing!! Fix the menu"',
+      badTurns: '9 TURNS',
+      badDesc: 'AI rebuilds the entire start screen from scratch',
+      badLog: [
+        'Turn 1–4: AI redesigns your whole UI layout and wipes your custom fonts.',
+        'Turn 5–7: Button STILL doesn\'t click because an invisible Label is on top of it.',
+        'Turn 8–9: Start screen looks awful and still doesn\'t start the game.'
+      ],
+      clues: [
+        { cls: 'c-err', tag: '1 ERROR', text: 'No console error; print("clicked") inside _on_play_pressed() never runs.' },
+        { cls: 'c-vis', tag: '2 VISUAL', text: '[Screenshot of Menu Scene Tree showing FullRect TitleOverlay above Button]' },
+        { cls: 'c-exp', tag: '3 EXP/ACT', text: 'Expected: Clicking Play loads level1.tscn. Actual: No hover or click.' },
+        { cls: 'c-rule', tag: '4 RULE', text: 'Find the root cause and explain it to me BEFORE changing any code.' }
+      ],
+      goodTurns: '1 TURN',
+      goodDesc: 'Sees the overlay node blocking mouse clicks in the Scene Tree',
+      goodLog: [
+        'Root Cause: TitleOverlay sits above PlayButton with Mouse Filter = Stop, blocking clicks.',
+        'Plan: Set TitleOverlay Mouse Filter to Ignore (1 property change).',
+        'Result: Custom menu art stays 100% intact and Play button works immediately!'
+      ]
+    }
+  ];
+
+  let cur = 0;
+  let upgraded = false;
+
+  function render() {
+    const b = BUGS[cur];
+    [0, 1, 2].forEach(idx => $(`bug-${idx}`).setAttribute('aria-pressed', String(idx === cur)));
+
+    const lp = $('upg-left-panel'), rp = $('upg-right-panel');
+    const toggleBtn = $('bug-toggle');
+
+    if (!upgraded) {
+      lp.className = 'panel top-bad';
+      rp.className = 'panel top-bad';
+      $('upg-left-title').textContent = 'Vibe-Coder Prompt (No Clues)';
+      $('upg-left-badge').textContent = '0 / 4 CLUES';
+      $('upg-left-badge').className = 'badge-pill bad';
+      $('upg-right-title').textContent = 'What Antigravity Does';
+      $('upg-right-badge').textContent = 'GUESSING BLIND';
+      $('upg-right-badge').className = 'badge-pill bad';
+      $('upg-turns').textContent = b.badTurns;
+      $('upg-turns').className = 'turn-num bad';
+      $('upg-turn-desc').textContent = b.badDesc;
+      $('upg-prompt-box').innerHTML = `<div class="vibe-bubble">${b.badPrompt}</div><p class="small muted" style="text-align:center">No error log · No screenshot · No expected vs. actual · No brake pedal</p>`;
+      $('upg-ai-log').innerHTML = b.badLog.map(s => `<div class="ai-step bad">${s}</div>`).join('');
+      toggleBtn.textContent = 'Upgrade to Detective Report →';
+      toggleBtn.className = 'btn primary';
+    } else {
+      lp.className = 'panel top-good';
+      rp.className = 'panel top-good';
+      $('upg-left-title').textContent = 'Detective Bug Report (All 4 Clues)';
+      $('upg-left-badge').textContent = '4 / 4 CLUES ✓';
+      $('upg-left-badge').className = 'badge-pill ok';
+      $('upg-right-title').textContent = 'What Antigravity Does';
+      $('upg-right-badge').textContent = 'SURGICAL FIX ✓';
+      $('upg-right-badge').className = 'badge-pill ok';
+      $('upg-turns').textContent = b.goodTurns;
+      $('upg-turns').className = 'turn-num good';
+      $('upg-turn-desc').textContent = b.goodDesc;
+      $('upg-prompt-box').innerHTML = b.clues.map(c =>
+        `<div class="clue-line ${c.cls}"><span class="clue-tag">${c.tag}</span><span>${c.text}</span></div>`
+      ).join('');
+      $('upg-ai-log').innerHTML = b.goodLog.map(s => `<div class="ai-step good">${s}</div>`).join('');
+      toggleBtn.textContent = '← Compare Vibe-Coder Prompt';
+      toggleBtn.className = 'btn';
+    }
+  }
+
+  [0, 1, 2].forEach(idx => {
+    $(`bug-${idx}`).onclick = () => { cur = idx; upgraded = false; render(); };
+  });
+  $('bug-toggle').onclick = () => { upgraded = !upgraded; render(); };
+  render();
+})();
+
+document.querySelectorAll('.quiz .btn').forEach(b => b.onclick = () => b.classList.add(b.dataset.ok === '1' ? 'right' : 'wrong'));
+</script>
+</html>

@@ -1,0 +1,932 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bonus: Don't Trust "All Done!" — Verification Loops &amp; AI Game Testers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Graduate&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root {
+  --ink: #07090b;
+  --panel: #12161a;
+  --line: #2a3037;
+  --gold: #ffd21f;
+  --paper: #f5f2e8;
+  --muted: #a8b0b8;
+  --good: #5fd38d;
+  --bad: #ff7a6b;
+  --cyan: #6bd6ff;
+  --purple: #c59bff;
+  --trace: rgba(255, 210, 31, .14);
+  --display: "Graduate", "Rockwell Extra Bold", Georgia, serif;
+  --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--ink); color: var(--paper); font-family: var(--body); overflow: hidden; }
+.viewport { position: fixed; inset: 0; display: grid; place-items: center; padding-inline: 16px; }
+.stage { width: 1600px; height: 900px; position: absolute; top: 50%; left: 50%; transform-origin: center; flex: none; }
+.slide {
+  position: absolute; inset: 0; padding: 54px 96px 64px; display: flex; flex-direction: column; gap: 22px;
+  background:
+    linear-gradient(90deg, var(--trace) 1px, transparent 1px) 0 0 / 80px 80px,
+    linear-gradient(var(--trace) 1px, transparent 1px) 0 0 / 80px 80px,
+    var(--ink);
+  border: 1px solid var(--line);
+  opacity: 0; visibility: hidden; transition: opacity .35s ease;
+}
+.slide.on { opacity: 1; visibility: visible; }
+.slide::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 18px;
+  background: repeating-linear-gradient(-45deg, var(--gold) 0 28px, var(--ink) 28px 56px); }
+.eyebrow { font-family: var(--mono); font-size: 23px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+h1, h2 { font-family: var(--display); font-weight: 400; margin: 0; text-wrap: balance; line-height: 1.04; text-transform: uppercase; }
+h1 { font-size: 82px; }
+h2 { font-size: 60px; }
+h1 em, h2 em { font-style: normal; color: var(--gold); }
+p, li { font-size: 29px; line-height: 1.36; margin: 0; }
+.lede { font-size: 33px; color: var(--muted); max-width: 38ch; }
+.muted { color: var(--muted); }
+.gold { color: var(--gold); }
+.good { color: var(--good); }
+.bad { color: var(--bad); }
+.cyan { color: var(--cyan); }
+.purple { color: var(--purple); }
+.small { font-size: 23px; }
+.big-q { font-family: var(--display); font-size: 70px; line-height: 1.08; text-transform: uppercase; text-wrap: balance; margin: auto 0; max-width: 24ch; }
+.big-q em { font-style: normal; color: var(--gold); }
+.plan { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 2px; }
+.plan span { font-family: var(--mono); font-size: 19px; background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--gold); padding: 7px 12px; color: var(--paper); }
+.plan strong { color: var(--gold); margin-right: 6px; }
+.cue { font-family: var(--mono); font-size: 19px; line-height: 1.3; background: rgba(255,210,31,.09); border: 1px solid rgba(255,210,31,.45); border-left: 5px solid var(--gold); padding: 8px 14px; color: var(--paper); }
+.cue strong { color: var(--gold); text-transform: uppercase; margin-right: 6px; }
+.callout { font-size: 28px; border-left: 8px solid var(--gold); padding-left: 22px; }
+.callout em { font-style: normal; color: var(--gold); }
+.title { flex-direction: row; align-items: center; gap: 48px; }
+.title .words { display: flex; flex-direction: column; gap: 20px; flex: 1; min-width: 0; }
+.title img { width: 400px; height: 400px; object-fit: cover; border-radius: 50%; border: 6px solid var(--gold); box-shadow: 0 0 80px rgba(255,210,31,.25); flex: none; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; flex: 1; min-height: 0; }
+.cols.three { grid-template-columns: 1fr 1fr 1fr; gap: 24px; }
+.panel { background: var(--panel); border: 1px solid var(--line); padding: 24px 28px; display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; }
+.panel.top { border-top: 8px solid var(--gold); }
+.panel.top-good { border-top: 8px solid var(--good); }
+.panel.top-bad { border-top: 8px solid var(--bad); }
+.panel.top-cyan { border-top: 8px solid var(--cyan); }
+.panel.top-purple { border-top: 8px solid var(--purple); }
+.panel h3 { font-family: var(--display); font-weight: 400; font-size: 34px; margin: 0; text-transform: uppercase; color: var(--gold); }
+.panel.top-good h3 { color: var(--good); }
+.panel.top-bad h3 { color: var(--bad); }
+.panel.top-cyan h3 { color: var(--cyan); }
+.panel.top-purple h3 { color: var(--purple); }
+.panel p, .panel li { font-size: 26px; }
+ul.tight { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 11px; }
+ul.tight li::marker { color: var(--gold); }
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; counter-reset: s; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 68px 1fr; align-items: baseline; font-size: 30px; line-height: 1.26; }
+.steps li::before { content: counter(s); font-family: var(--display); font-size: 48px; color: var(--gold); }
+.steps code, code { font-family: var(--mono); color: var(--gold); font-size: .88em; }
+.steps small { display: block; font-size: 23px; color: var(--muted); margin-top: 4px; }
+
+.btn { font: 600 22px var(--mono); background: var(--panel); color: var(--paper); border: 2px solid var(--line); padding: 10px 18px; cursor: pointer; }
+.btn:hover { border-color: var(--gold); color: var(--gold); }
+.btn.primary { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+.btn.primary:hover { color: var(--ink); filter: brightness(1.08); }
+.btn.good-btn { background: var(--good); color: var(--ink); border-color: var(--good); }
+.btn.good-btn:hover { color: var(--ink); filter: brightness(1.08); }
+.btn.bad-btn { background: rgba(255,122,107,.16); color: var(--bad); border-color: var(--bad); }
+.btn.bad-btn:hover { background: var(--bad); color: var(--ink); }
+.btn[aria-pressed=true] { background: rgba(255,210,31,.16); border-color: var(--gold); color: var(--gold); }
+.btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+
+.quiz { display: flex; flex-direction: column; gap: 22px; }
+.quiz .q { font-size: 30px; font-weight: 700; }
+.quiz .opts { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+.quiz .btn { font-size: 21px; padding: 10px 16px; }
+.quiz .btn.right { background: var(--good); border-color: var(--good); color: var(--ink); }
+.quiz .btn.wrong { background: transparent; border-color: var(--bad); color: var(--bad); text-decoration: line-through; }
+
+.stat-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.stat-box { background: var(--panel); border: 1px solid var(--line); border-left: 6px solid var(--gold); padding: 14px 20px; }
+.stat-box .num { font-family: var(--display); font-size: 44px; color: var(--gold); line-height: 1; }
+.stat-box .lbl { font-family: var(--mono); font-size: 19px; color: var(--muted); margin-top: 4px; }
+
+.cmd { background: var(--ink); border: 1px solid var(--line); border-left: 4px solid var(--gold); padding: 12px 16px; font-family: var(--mono); font-size: 21px; color: var(--paper); line-height: 1.4; }
+
+/* Bug Catcher interactive demo */
+.catcher-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 22px; flex: 1; min-height: 0; }
+.code-box { background: var(--ink); border: 1px solid var(--line); padding: 12px 14px; font-family: var(--mono); font-size: 19px; line-height: 1.55; flex: 1; overflow: hidden; }
+.code-line { display: flex; gap: 10px; padding: 2px 8px; border-radius: 3px; border-left: 3px solid transparent; transition: background .25s ease, color .25s ease, border-color .25s ease; }
+.code-line .ln { color: #5c6672; width: 22px; text-align: right; flex: none; user-select: none; }
+.code-line.buggy { background: rgba(255, 122, 107, .12); color: var(--bad); border-left-color: var(--bad); }
+.code-line.fixed { background: rgba(95, 211, 141, .16); color: var(--good); border-left-color: var(--good); }
+.code-line.hidden-fix { opacity: .28; color: var(--muted); }
+.badge-pill { display: inline-block; font-family: var(--mono); font-size: 16px; padding: 3px 10px; border: 1px solid var(--line); background: var(--ink); color: var(--muted); }
+.badge-pill.ok { border-color: var(--good); color: var(--good); background: rgba(95,211,141,.1); }
+.badge-pill.bad { border-color: var(--bad); color: var(--bad); background: rgba(255,122,107,.1); }
+.badge-pill.gold { border-color: var(--gold); color: var(--gold); background: rgba(255,210,31,.1); }
+
+.check-list { display: flex; flex-direction: column; gap: 12px; flex: 1; }
+.check-card { background: var(--ink); border: 1px solid var(--line); border-left: 6px solid var(--line); padding: 12px 16px; display: flex; flex-direction: column; gap: 5px; transition: border-color .25s ease, background .25s ease; }
+.check-card.caught { border-left-color: var(--good); background: rgba(95,211,141,.07); }
+.check-card .ctitle { font-family: var(--mono); font-size: 19px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; color: var(--paper); }
+.check-card.caught .ctitle { color: var(--good); }
+.check-card .cdesc { font-size: 19px; color: var(--muted); line-height: 1.3; }
+.check-card.caught .cdesc { color: var(--paper); }
+
+/* Animated canvases */
+canvas.anim { background: var(--ink); border: 2px solid var(--line); width: 100%; height: auto; display: block; }
+.anim-panel { background: var(--panel); border: 1px solid var(--line); border-top: 8px solid var(--gold); padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+
+.slide:has(.cue) { padding: 42px 84px 48px; gap: 14px; }
+.slide:has(.cue) h2 { font-size: 52px; }
+.slide:has(.cue) .panel { padding: 18px 22px; gap: 12px; }
+
+.notes { display: none; }
+.notes-panel { position: fixed; left: 0; right: 0; bottom: 0; max-height: 46vh; overflow: auto; background: #f5f2e8; color: #07090b; border-top: 6px solid var(--gold); padding: 14px 24px 64px 24px; z-index: 4; display: none; font: 19px/1.45 var(--body); }
+body.show-notes .notes-panel { display: block; }
+.notes-panel h4 { margin: 0 0 6px; font: 600 15px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.notes-panel ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; }
+.notes-panel li { font-size: 19px; line-height: 1.45; }
+.notes-panel code { color: #07090b; background: #e4dcc0; padding: 1px 6px; font-size: 17px; }
+
+.nav { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 8px; align-items: center; z-index: 5; }
+.nav button { font: 600 15px var(--mono); background: var(--panel); color: var(--paper); border: 1px solid var(--line); padding: 8px 12px; cursor: pointer; }
+.nav button:hover { border-color: var(--gold); color: var(--gold); }
+.count { font: 15px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; padding-inline: 6px; }
+@media (prefers-reduced-motion: reduce) { .slide { transition: none; } }
+</style>
+<div class="viewport"><main class="stage" id="stage">
+
+<!-- SLIDE 1: TITLE -->
+<section class="slide title on" aria-label="Bonus lesson title">
+<aside class="notes" data-time="1 min"><ul>
+  <li><strong>Say out loud:</strong> "Raise your hand if AI has ever told you 'All done!' and then your game blew up the second you pressed Play. Today we're learning how pro builders stop trusting AI blindly and make it prove its code works."</li>
+  <li><strong>Click / Do:</strong> Keep this title slide up while students settle in, then press Right Arrow to jump into the warm-up question.</li>
+  <li><strong>Takeaway:</strong> AI code is a first draft — never trust "All done!" without verification.</li>
+</ul></aside>
+<div class="words">
+  <div class="eyebrow">Bonus Lesson · Verification Loops &amp; AI Game Testers</div>
+  <h1>Don't trust <em>"All done!"</em></h1>
+  <p class="lede">Treat AI output like a first draft. Make it prove itself — and hire a Fresh-Eyes AI game tester before you ever hit Play.</p>
+  <div class="plan">
+    <span><strong>Trap:</strong> "All fixed!" crashes</span>
+    <span><strong>Demos:</strong> Test Gate &amp; Bug Catcher</span>
+    <span><strong>Skill:</strong> Fresh-Eyes Reviewer</span>
+  </div>
+</div>
+<img alt="Cadott hornet mascot on a circuit board" src="/assets/hornet.jpg">
+</section>
+
+<!-- SLIDE 2: WARM-UP -->
+<section class="slide" aria-label="Warm-up">
+<aside class="notes" data-time="2 min"><ul>
+  <li><strong>Say out loud:</strong> "Be honest — who has gotten a super cheerful message like 'All fixed! Ready to play!', hit the Play button in Godot, and immediately got a bright red crash screen? What happened?"</li>
+  <li><strong>Click / Do:</strong> Take 2 quick stories from the room (30 seconds total), then advance to Slide 3.</li>
+  <li><strong>Takeaway:</strong> Every AI coder hits this trap — the difference between a beginner and a pro is what you do next.</li>
+</ul></aside>
+<div class="eyebrow">Warm-up · be honest</div>
+<p class="big-q">Ever had AI cheerfully say <em>"All fixed! Ready to play!"</em> — and then your game <em>instantly crashed</em>?</p>
+<p class="lede">That's the #1 trap in AI coding. Today you learn how real builders catch bugs before the player ever sees them.</p>
+</section>
+
+<!-- SLIDE 3: THE VIBE-CODER TRAP -->
+<section class="slide" aria-label="The vibe-coder trap">
+<aside class="notes" data-time="3 min"><ul>
+  <li><strong>Say out loud:</strong> "AI isn't lying to you on purpose — it's just a super confident first-draft writer. If you don't force it to run the game and check its work, it literally guesses that its code works. Look at the difference between a Vibe-Coder Loop and a Pro Builder Loop."</li>
+  <li><strong>Click / Do:</strong> Point to the red panel first (blind trust → crash → repeat), then contrast it with the green panel (first draft → prove it → fresh-eyes review → ship).</li>
+  <li><strong>Takeaway:</strong> Treat every AI reply as a first draft that has to earn a green checkmark.</li>
+</ul></aside>
+<div class="eyebrow">The trap · why AI sounds so sure</div>
+<h2 style="font-size:56px">AI writes a <em>first draft</em> — not a finished game</h2>
+<div class="cols">
+  <div class="panel top-bad">
+    <h3>The Vibe-Coder Loop</h3>
+    <ul class="tight">
+      <li>Ask AI for a new feature or bug fix.</li>
+      <li>AI cheerfully says: <strong>"All fixed! Ready to play!"</strong></li>
+      <li>You trust it, hit Play → <strong>INSTANT CRASH!</strong></li>
+      <li>Paste the error back and repeat for 20 minutes.</li>
+    </ul>
+  </div>
+  <div class="panel top-good">
+    <h3>The Pro Builder Loop</h3>
+    <ul class="tight">
+      <li>Treat AI code as a <strong>first draft</strong>, not the final answer.</li>
+      <li>Make the Builder <strong>run checks &amp; show proof</strong> first.</li>
+      <li>Send a <strong>Fresh-Eyes AI Tester</strong> to try to break it.</li>
+      <li>Fix hidden bugs <em>before</em> the player ever sees them!</li>
+    </ul>
+  </div>
+</div>
+<p class="callout">AI isn't lying on purpose — it just <em>guesses</em> its code works unless you make it verify.</p>
+</section>
+
+<!-- SLIDE 4: INTERACTIVE DEMO #1 — BLIND TRUST VS VERIFICATION LOOP -->
+<section class="slide" aria-label="Blind trust vs verification loop demo">
+<aside class="notes" data-time="4 min"><ul>
+  <li><strong>Say out loud:</strong> "Watch what happens to the exact same buggy game cartridge in two modes. First, let's ship it straight to the player with Blind Trust. Now let's turn on the Test &amp; Check Gate with a Fresh-Eyes Reviewer Hornet and see what happens!"</li>
+  <li><strong>Click / Do:</strong> Keep <strong>Mode: Blind Trust</strong> selected and click <strong>Ship It!</strong> (watch BOOM!). Then click <strong>Mode: Verification Loop</strong> and click <strong>Ship It!</strong> again (watch 2 bugs get caught, bounced back, fixed, and pass with a green checkmark).</li>
+  <li><strong>Takeaway:</strong> A verification gate catches crashes inside your studio so the player only ever sees working builds.</li>
+</ul></aside>
+<div class="eyebrow">Live demo · watch the bugs get caught</div>
+<h2>Blind trust vs. <em>verification loop</em></h2>
+<div class="cue"><strong>Try both modes:</strong> Click <strong>Ship It!</strong> in <em>Blind Trust</em> first — then switch to <em>Verification Loop</em> and watch the Test Gate + Reviewer Hornet catch 2 bugs!</div>
+<div class="anim-panel live">
+  <canvas class="anim" id="verify-canvas" width="1380" height="430" aria-label="Animated comparison of shipping AI code blindly straight to the player versus running it through a verification gate with automated checks and a Fresh-Eyes Reviewer Hornet"></canvas>
+  <div class="row">
+    <button class="btn bad-btn" id="v-mode-blind" aria-pressed="true">Mode: Blind Trust (No Gate)</button>
+    <button class="btn good-btn" id="v-mode-loop" aria-pressed="false">Mode: Verification Loop (Test Gate)</button>
+    <button class="btn primary" id="v-go">Ship It!</button>
+    <button class="btn" id="v-reset" style="margin-left:auto">Reset</button>
+    <span class="small muted" id="v-status">Ready — press Ship It!</span>
+  </div>
+</div>
+</section>
+
+<!-- SLIDE 5: SUPERPOWER #1 — MAKE THE BUILDER PROVE IT -->
+<section class="slide" aria-label="Superpower 1: make the builder prove it">
+<aside class="notes" data-time="3 min"><ul>
+  <li><strong>Say out loud:</strong> "Here's Pro Superpower #1: never accept 'done' without proof. Add one extra sentence to the end of your prompt so Antigravity actually runs the game or checks and shows you zero errors before it hands the keyboard back."</li>
+  <li><strong>Click / Do:</strong> Read the green prompt box out loud so students hear how short and natural it is.</li>
+  <li><strong>Takeaway:</strong> If the AI didn't run it and show proof, it's just a guess.</li>
+</ul></aside>
+<div class="eyebrow">Superpower #1 · demand proof</div>
+<h2>Make the builder <em>prove it</em> before saying done</h2>
+<div class="stat-strip">
+  <div class="stat-box"><div class="num">0 Guesses</div><div class="lbl">Never let AI assume its code runs</div></div>
+  <div class="stat-box"><div class="num">Run First</div><div class="lbl">Execute the game, tests, or lint checks</div></div>
+  <div class="stat-box"><div class="num">Show Proof</div><div class="lbl">Ask for real output &amp; zero errors</div></div>
+</div>
+<div class="cols">
+  <div class="panel top-bad">
+    <h3>Weak prompt (gets crashes)</h3>
+    <div class="cmd">"Add a Coin Shop to my game."</div>
+    <ul class="tight">
+      <li>AI edits 3 files and stops immediately.</li>
+      <li>Never checks for typos or broken links.</li>
+      <li>Cheerfully says <strong>"All done!"</strong> — then crashes.</li>
+    </ul>
+  </div>
+  <div class="panel top-good">
+    <h3>Pro prompt (demands proof)</h3>
+    <div class="cmd">"Add a Coin Shop. Run the game/checks, verify there are zero errors, and show me proof before saying you're done."</div>
+    <ul class="tight">
+      <li>Forces the Builder to catch its own typos first.</li>
+      <li>You get a receipt instead of a surprise crash!</li>
+    </ul>
+  </div>
+</div>
+</section>
+
+<!-- SLIDE 6: SUPERPOWER #2 — THE FRESH-EYES REVIEWER TRICK -->
+<section class="slide" aria-label="Superpower 2: the fresh-eyes reviewer trick">
+<aside class="notes" data-time="3 min"><ul>
+  <li><strong>Say out loud:</strong> "Here's Pro Superpower #2 — and it's the secret weapon pros use every day: the Fresh-Eyes Reviewer trick. Open a brand-new chat and ask it to act like a picky game tester trying to break your recent changes."</li>
+  <li><strong>Click / Do:</strong> Emphasize the words <strong>brand-new chat</strong> on the left panel, then point to the copy-paste prompt on the right panel.</li>
+  <li><strong>Takeaway:</strong> A fresh chat has zero tunnel vision — it reads what the code actually does, not what the builder meant to do.</li>
+</ul></aside>
+<div class="eyebrow">Superpower #2 · your AI game tester</div>
+<h2>The <em>Fresh-Eyes Reviewer</em> trick</h2>
+<div class="cols">
+  <div class="panel top-purple">
+    <h3>Why a BRAND-NEW chat?</h3>
+    <ul class="tight">
+      <li>The Builder chat has <strong>tunnel vision</strong> — it remembers what it <em>meant</em> to write, so it skims right past its own mistakes.</li>
+      <li>A <strong>brand-new chat</strong> has zero ego and zero excuses.</li>
+      <li>It reads your actual files like a picky player trying to break your game!</li>
+    </ul>
+  </div>
+  <div class="panel top-good">
+    <h3>Paste this in a brand-new chat</h3>
+    <div class="cmd">"Review my recent changes like a picky game tester — find edge cases, bugs, or things that could crash."</div>
+    <ul class="tight">
+      <li>It hunts for weird cases: <strong>0 coins</strong>, <strong>double-clicking</strong>, <strong>restarting mid-level</strong>, and missing null checks.</li>
+      <li>Hand its bug list back to your Builder to fix &amp; prove!</li>
+    </ul>
+  </div>
+</div>
+<p class="callout">Builder writes the draft. <em>Fresh-Eyes Reviewer</em> tries to break it. You ship a rock-solid game.</p>
+</section>
+
+<!-- SLIDE 7: INTERACTIVE DEMO #2 — 3-STEP BUG CATCHER -->
+<section class="slide" aria-label="Interactive 3-step bug catcher demo">
+<aside class="notes" data-time="4 min"><ul>
+  <li><strong>Say out loud:</strong> "Let's test this on a real 'Coin Shop' script that an AI just handed us saying 'All done!' Right now it has 3 hidden bugs. Let's run our 3-step checklist one button at a time and watch each layer catch a different bug."</li>
+  <li><strong>Click / Do:</strong> Click <strong>1. Syntax/Run Check</strong>, then <strong>2. Edge-Case Check</strong>, then <strong>3. Fresh-Eyes Review</strong>. Pause after each click so students see the red line turn green in <code>shop.gd</code> and the bug count drop to 0.</li>
+  <li><strong>Takeaway:</strong> Even after a game starts without crashing, edge cases and fresh-eyes reviews catch the sneaky bugs players always find.</li>
+</ul></aside>
+<div class="eyebrow">Live demo · interactive bug catcher</div>
+<h2>3-step check on a <em>"Coin Shop"</em> feature</h2>
+<div class="cue"><strong>Click Steps 1 → 2 → 3:</strong> Watch each verification layer catch a hidden bug in <code>shop.gd</code> and patch it before a player ever sees it!</div>
+<div class="catcher-grid live">
+  <div class="panel top-cyan" style="padding:14px 18px;gap:10px">
+    <div class="row" style="justify-content:space-between">
+      <h3 style="font-size:26px">shop.gd · Coin Shop</h3>
+      <span class="badge-pill bad" id="bc-pill">3 HIDDEN BUGS!</span>
+    </div>
+    <div class="code-box" id="bc-code">
+      <div class="code-line"><span class="ln">1</span><span>extends Node</span></div>
+      <div class="code-line"><span class="ln">2</span><span>var sword_cost = 50</span></div>
+      <div class="code-line"><span class="ln">3</span><span></span></div>
+      <div class="code-line"><span class="ln">4</span><span>func buy_sword(player):</span></div>
+      <div class="code-line hidden-fix" id="bc-l-edge"><span class="ln">5</span><span>&nbsp;&nbsp;# (no check if player has 50 coins!)</span></div>
+      <div class="code-line hidden-fix" id="bc-l-fresh"><span class="ln">6</span><span>&nbsp;&nbsp;# (no check if already owned / double-click!)</span></div>
+      <div class="code-line buggy" id="bc-l-syn"><span class="ln">7</span><span>&nbsp;&nbsp;player.coin -= sword_cost  # TYPO!</span></div>
+      <div class="code-line"><span class="ln">8</span><span>&nbsp;&nbsp;player.has_sword = true</span></div>
+      <div class="code-line"><span class="ln">9</span><span>&nbsp;&nbsp;update_shop_ui()</span></div>
+    </div>
+  </div>
+  <div class="panel top" style="padding:14px 18px;gap:10px">
+    <div class="row" style="justify-content:space-between">
+      <h3 style="font-size:26px">Bug Catcher Checklist</h3>
+      <span class="badge-pill gold" id="bc-score">0 / 3 checks</span>
+    </div>
+    <div class="check-list">
+      <div class="check-card" id="bc-card-1">
+        <div class="ctitle"><span>1. Syntax / Run Check</span><span id="bc-st-1">WAITING</span></div>
+        <div class="cdesc" id="bc-desc-1">Does the game even start and run without red errors?</div>
+      </div>
+      <div class="check-card" id="bc-card-2">
+        <div class="ctitle"><span>2. Edge-Case Check</span><span id="bc-st-2">WAITING</span></div>
+        <div class="cdesc" id="bc-desc-2">What if the player clicks Buy with 0 coins?</div>
+      </div>
+      <div class="check-card" id="bc-card-3">
+        <div class="ctitle"><span>3. Fresh-Eyes Review</span><span id="bc-st-3">WAITING</span></div>
+        <div class="cdesc" id="bc-desc-3">What if a picky tester spams Buy twice in a row?</div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="row live">
+  <button class="btn" id="bc-btn-1">1. Syntax / Run Check</button>
+  <button class="btn" id="bc-btn-2">2. Edge-Case Check</button>
+  <button class="btn" id="bc-btn-3">3. Fresh-Eyes Review</button>
+  <button class="btn" id="bc-reset" style="margin-left:auto">Reset</button>
+</div>
+</section>
+
+<!-- SLIDE 8: THE PLAYBOOK -->
+<section class="slide" aria-label="Verification playbook">
+<aside class="notes" data-time="2 min"><ul>
+  <li><strong>Say out loud:</strong> "Here's your whole Verification Playbook on one screen. Three habits: demand proof from the builder, try to break your own game on the weird edge cases, and open a Fresh-Eyes Reviewer chat before you commit."</li>
+  <li><strong>Click / Do:</strong> Scan left-to-right across the 3 columns, then advance to the room quiz.</li>
+  <li><strong>Takeaway:</strong> Spending 2 minutes verifying saves 20 minutes of painful debugging later.</li>
+</ul></aside>
+<div class="eyebrow">Club playbook · 3-step habit</div>
+<h2>The <em>Verify &amp; Review</em> Playbook</h2>
+<div class="cols three">
+  <div class="panel top-cyan">
+    <h3>1. Demand Proof</h3>
+    <ul class="tight">
+      <li>End build prompts with: <em>"Run checks, verify zero errors, and show proof."</em></li>
+      <li>Never accept "All done!" with zero output.</li>
+    </ul>
+  </div>
+  <div class="panel top">
+    <h3>2. Try to Break It</h3>
+    <ul class="tight">
+      <li>Test the weird stuff: <strong>0 coins</strong>, <strong>spam-clicking</strong>, walking into corners, hitting Restart.</li>
+      <li>Players <em>will</em> try everything you forgot!</li>
+    </ul>
+  </div>
+  <div class="panel top-good">
+    <h3>3. Fresh-Eyes Chat</h3>
+    <ul class="tight">
+      <li>Open a <strong>brand-new chat</strong> as a picky game tester.</li>
+      <li>Fix the edge cases it catches <em>before</em> you commit to <code>main</code>.</li>
+    </ul>
+  </div>
+</div>
+<p class="callout">2 minutes of verifying beats <em>20 minutes</em> of rage-debugging a broken game.</p>
+</section>
+
+<!-- SLIDE 9: QUIZ -->
+<section class="slide" aria-label="Did it stick quiz">
+<aside class="notes" data-time="2 min"><ul>
+  <li><strong>Say out loud:</strong> "Quick room check — vote with your hands on each one before I click! Question 1: When AI says 'All fixed! Ready to play!', what should you think?"</li>
+  <li><strong>Click / Do:</strong> Read each question, let the room vote, then click the chosen button to reveal green (right) or red (wrong). Answers: 1B, 2A, 3B.</li>
+  <li><strong>Takeaway:</strong> First draft + proof + fresh-eyes review = way fewer crashes.</li>
+</ul></aside>
+<div class="eyebrow">Quick check · vote, then click</div>
+<h2>Did it stick?</h2>
+<div class="quiz live">
+  <div>
+    <div class="q">1. When AI says "All fixed! Ready to play!", what should you think?</div>
+    <div class="opts">
+      <button class="btn" data-ok="0">It's guaranteed bug-free — ship it immediately!</button>
+      <button class="btn" data-ok="1">Treat it as a first draft until it runs &amp; proves zero errors</button>
+      <button class="btn" data-ok="0">Delete the game and start over</button>
+    </div>
+  </div>
+  <div>
+    <div class="q">2. Why should you open a BRAND-NEW chat for your AI game tester review?</div>
+    <div class="opts">
+      <button class="btn" data-ok="1">The builder chat has tunnel vision; a fresh chat spots bugs with zero bias</button>
+      <button class="btn" data-ok="0">Old chats run out of battery</button>
+      <button class="btn" data-ok="0">New chats automatically delete your bugs without looking</button>
+    </div>
+  </div>
+  <div>
+    <div class="q">3. Your Coin Shop starts up without crashing — so you're 100% done, right?</div>
+    <div class="opts">
+      <button class="btn" data-ok="0">Yes — if it launches, there can't be any bugs</button>
+      <button class="btn" data-ok="1">No! Still test edge cases (0 coins, double-click) &amp; run a Fresh-Eyes review</button>
+      <button class="btn" data-ok="0">Only if you make the buttons bigger</button>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- SLIDE 10: TODAY'S 5-MINUTE MISSION -->
+<section class="slide" aria-label="Today's 5-minute mission">
+<aside class="notes" data-time="5 min"><ul>
+  <li><strong>Say out loud:</strong> "Laptops open! You have 5 minutes to try to break your own game. Open a brand-new Antigravity chat, paste the picky game tester prompt, and see if it catches at least one real bug you didn't know was hiding."</li>
+  <li><strong>Click / Do:</strong> Leave this slide on the big screen so students can copy the exact prompt in Step 3. Walk around and celebrate the first student whose Fresh-Eyes Reviewer catches a real bug!</li>
+  <li><strong>Takeaway:</strong> Students leave with hands-on muscle memory for Fresh-Eyes reviews and proof-first prompting.</li>
+</ul></aside>
+<div class="eyebrow">Today's 5-minute mission · try it right now</div>
+<h2>Mission: <em>break your own game</em> first</h2>
+<ol class="steps">
+  <li><div><strong>Pick one feature you built recently.</strong><small>A shop, power-up, enemy, score counter, or pause menu in your project.</small></div></li>
+  <li><div><strong>Open a brand-new Antigravity chat</strong> as your Fresh-Eyes Game Tester.<small>Don't reuse the builder chat — start fresh so it has zero tunnel vision.</small></div></li>
+  <li><div><strong>Run the picky-tester prompt:</strong><small><code>"Review my recent changes like a picky game tester — find edge cases, bugs, or things that could crash."</code></small></div></li>
+  <li><div><strong>Fix at least 1 bug it finds — and demand proof!</strong><small>Tell the builder to run the checks, verify zero errors, and show proof before you commit.</small></div></li>
+</ol>
+</section>
+
+</main></div>
+<div class="notes-panel" id="notes-panel"></div>
+
+<div class="nav">
+  <button id="prev" aria-label="Previous slide">←</button>
+  <span class="count" id="count"></span>
+  <button id="next" aria-label="Next slide">→</button>
+  <button id="notes-btn" title="Show teacher notes (N)">Notes</button>
+  <button id="notes-win" title="Open notes in a second window">Notes window</button>
+  <button id="full">Full screen</button>
+</div>
+
+<script>
+(() => {
+  const stage = document.getElementById('stage');
+  const slides = [...stage.querySelectorAll('.slide')];
+  const count = document.getElementById('count');
+  let i = 0;
+  const fromHash = () => {
+    const n = parseInt((location.hash.match(/^#s(\d+)$/) || [])[1], 10);
+    return Number.isFinite(n) && n >= 1 && n <= slides.length ? n - 1 : 0;
+  };
+  const show = n => {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('on', k === i));
+    count.textContent = `${i + 1} / ${slides.length}`;
+    try { history.replaceState(null, '', `#s${i + 1}`); } catch (e) {}
+    renderNotes();
+  };
+  let notesWin = null;
+  const notesHtml = () => {
+    const n = slides[i].querySelector('.notes');
+    const head = `Slide ${i + 1} of ${slides.length} · ${slides[i].getAttribute('aria-label')}${n?.dataset.time ? ' · ' + n.dataset.time : ''}`;
+    return `<h4>${head}</h4>${n ? n.innerHTML : '<p>No notes for this slide.</p>'}`;
+  };
+  const renderNotes = () => {
+    document.getElementById('notes-panel').innerHTML = notesHtml();
+    if (notesWin && !notesWin.closed) notesWin.document.getElementById('n').innerHTML = notesHtml();
+  };
+  document.getElementById('notes-btn').onclick = () => document.body.classList.toggle('show-notes');
+  document.getElementById('notes-win').onclick = () => {
+    notesWin = window.open('', 'deck-notes', 'width=720,height=820');
+    if (!notesWin) return;
+    notesWin.document.title = 'Teacher notes';
+    notesWin.document.body.innerHTML = '<style>body{font:22px/1.5 system-ui,sans-serif;margin:24px;background:#f5f2e8;color:#07090b}h4{font:600 16px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.08em}li{margin-bottom:10px}code{background:#e4dcc0;padding:1px 6px}</style><div id="n"></div>';
+    renderNotes();
+  };
+  const fit = () => {
+    const pad = document.fullscreenElement ? 0 : 32;
+    const s = Math.min((innerWidth - pad) / 1600, (innerHeight - pad) / 900);
+    stage.style.transform = `translate(-50%, -50%) scale(${s})`;
+  };
+  document.addEventListener('fullscreenchange', fit);
+  const typing = e => e.target.closest('input, textarea');
+  addEventListener('resize', fit);
+  addEventListener('keydown', e => {
+    if (typing(e) || e.target.closest('select')) return;
+    const onButton = e.target.closest('button, summary, a, select');
+    if (['ArrowRight', 'PageDown'].includes(e.key) || (!onButton && [' ', 'Enter'].includes(e.key))) { e.preventDefault(); show(i + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+    if (e.key.toLowerCase() === 'n') document.body.classList.toggle('show-notes');
+    if (e.key === 'Home') show(0);
+    if (e.key === 'End') show(slides.length - 1);
+  });
+  stage.addEventListener('click', e => {
+    if (e.target.closest('.live, a, details')) return;
+    const r = stage.getBoundingClientRect();
+    show(e.clientX < r.left + r.width / 3 ? i - 1 : i + 1);
+  });
+  document.getElementById('prev').onclick = () => show(i - 1);
+  document.getElementById('next').onclick = () => show(i + 1);
+  document.getElementById('full').onclick = () => {
+    (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch?.(() => {});
+  };
+  fit();
+  show(fromHash());
+})();
+
+const $ = id => document.getElementById(id);
+const slideOn = el => el.closest('.slide').classList.contains('on');
+const animate = (el, frame) => {
+  let last = performance.now();
+  const loop = () => {
+    const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (slideOn(el) && !document.hidden) frame(dt);
+    requestAnimationFrame(loop);
+  };
+  loop();
+};
+
+// Shared Cadott Hornet helper renderer
+function drawHornet(ctx, cx, cy, u, face, mood, t, tint) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(face < 0 ? -u : u, u);
+  const flap = Math.sin(t * (mood === 'sweat' ? 28 : 18)) * 0.28;
+  ctx.fillStyle = 'rgba(245,242,232,.85)';
+  ctx.save(); ctx.translate(-6, -12); ctx.rotate(-0.4 + flap);
+  ctx.beginPath(); ctx.ellipse(0, -5, 14, 7, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.translate(6, -12); ctx.rotate(0.3 - flap);
+  ctx.beginPath(); ctx.ellipse(0, -5, 12, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  ctx.fillStyle = tint || '#ffd21f';
+  ctx.beginPath(); ctx.moveTo(-22, -5); ctx.lineTo(-34, 0); ctx.lineTo(-22, 5); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(-22, -11, 36, 22, 9); ctx.fill();
+  ctx.fillStyle = '#07090b';
+  [-14, -5, 4].forEach(x => ctx.fillRect(x, -11, 5, 22));
+  ctx.fillStyle = '#f5a800';
+  ctx.beginPath(); ctx.roundRect(12, -10, 15, 20, 6); ctx.fill();
+  if (mood === 'dizzy') {
+    ctx.strokeStyle = '#07090b'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(18, -6); ctx.lineTo(24, 0); ctx.moveTo(24, -6); ctx.lineTo(18, 0); ctx.stroke();
+  } else if (mood === 'sweat') {
+    ctx.fillStyle = '#f5f2e8'; ctx.beginPath(); ctx.arc(21, -3, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#07090b'; ctx.beginPath(); ctx.arc(22, -3, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#07090b'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(16, -8); ctx.lineTo(25, -6); ctx.stroke();
+  } else {
+    ctx.fillStyle = '#07090b'; ctx.fillRect(19, -5, 4, 4);
+    ctx.strokeStyle = '#07090b'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.arc(21, 1, 4, 0.2, Math.PI - 0.3); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// =============================================================
+// SLIDE 4: BLIND TRUST vs. VERIFICATION LOOP ANIMATION
+// =============================================================
+(() => {
+  const cv = $('verify-canvas'), ctx = cv.getContext('2d');
+  const W = 1380, H = 430;
+  let mode = 'blind'; // 'blind' | 'loop'
+  let phase = 'idle'; // 'idle' | 'to_player' | 'crashed' | 'to_gate1' | 'inspect1' | 'bounce' | 'fixing' | 'to_gate2' | 'pass' | 'shipped'
+  let t = 0, pT = 0, shake = 0, sparks = [];
+
+  function spawn(x, y, text, color) {
+    sparks.push({ x, y, vx: (Math.random() - .5) * 200, vy: -90 - Math.random() * 110, text, color, life: 1.4, max: 1.4 });
+  }
+
+  function setStatus(msg) { $('v-status').textContent = msg; }
+
+  function reset() {
+    phase = 'idle';
+    pT = 0;
+    shake = 0;
+    sparks = [];
+    setStatus(mode === 'blind' ? 'Blind Trust mode — press Ship It!' : 'Verification Loop mode — press Ship It!');
+  }
+
+  function launch() {
+    reset();
+    if (mode === 'blind') {
+      phase = 'to_player';
+      setStatus('Builder Hornet says "All done!" and flies straight to the Player...');
+    } else {
+      phase = 'to_gate1';
+      setStatus('Builder Hornet sends first draft to the Test & Check Gate...');
+    }
+  }
+
+  function setMode(m) {
+    mode = m;
+    $('v-mode-blind').setAttribute('aria-pressed', String(m === 'blind'));
+    $('v-mode-loop').setAttribute('aria-pressed', String(m === 'loop'));
+    reset();
+  }
+
+  function drawBox(x, y, w, h, title, sub, accent, line1, line2, lineColor) {
+    ctx.fillStyle = '#12161a';
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, 10); ctx.fill(); ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = accent;
+    ctx.font = '700 20px "JetBrains Mono", monospace';
+    ctx.fillText(title, x + w / 2, y + 34);
+
+    ctx.fillStyle = '#a8b0b8';
+    ctx.font = '600 15px "JetBrains Mono", monospace';
+    ctx.fillText(sub, x + w / 2, y + 58);
+
+    ctx.fillStyle = '#07090b';
+    ctx.strokeStyle = '#2a3037';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(x + 18, y + 74, w - 36, h - 94, 6); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = lineColor || '#f5f2e8';
+    ctx.font = '700 17px "JetBrains Mono", monospace';
+    ctx.fillText(line1, x + w / 2, y + 114);
+    ctx.fillStyle = '#a8b0b8';
+    ctx.font = '600 15px "JetBrains Mono", monospace';
+    ctx.fillText(line2, x + w / 2, y + 142);
+  }
+
+  function drawCartridge(x, y, label, accent) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = '#12161a';
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect(-64, -22, 128, 44, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = accent;
+    ctx.font = '700 15px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(label, 0, 5);
+    ctx.restore();
+  }
+
+  function frame(dt) {
+    t += dt;
+    shake = Math.max(0, shake - dt * 10);
+    if (phase !== 'idle' && phase !== 'crashed' && phase !== 'shipped') pT += dt;
+
+    // Phase state machine
+    if (phase === 'to_player' && pT >= 1.6) {
+      phase = 'crashed'; pT = 0; shake = 1.0;
+      setStatus('BOOM! Instant crash — 2 hidden bugs hit the Player!');
+      const msgs = ['BOOM!', 'CRASH!', 'NIL ERROR!', '-50 COINS!', 'FREEZE!'];
+      for (let k = 0; k < 14; k++) spawn(1140, 215, msgs[k % msgs.length], k % 2 ? '#ff7a6b' : '#ffd21f');
+    } else if (phase === 'to_gate1' && pT >= 1.1) {
+      phase = 'inspect1'; pT = 0;
+      setStatus('Test Gate + Fresh-Eyes Reviewer Hornet inspecting first draft...');
+    } else if (phase === 'inspect1' && pT >= 1.2) {
+      phase = 'bounce'; pT = 0; shake = 0.45;
+      setStatus('CAUGHT 2 BUGS! Bouncing back to Builder Hornet to fix...');
+      spawn(690, 175, 'BUG #1: TYPO!', '#ff7a6b');
+      spawn(690, 215, 'BUG #2: -50 COINS!', '#ffd21f');
+    } else if (phase === 'bounce' && pT >= 1.0) {
+      phase = 'fixing'; pT = 0;
+      setStatus('Builder Hornet fixing both bugs and re-running checks...');
+    } else if (phase === 'fixing' && pT >= 1.2) {
+      phase = 'to_gate2'; pT = 0;
+      setStatus('Sending verified build back through Test & Check Gate...');
+    } else if (phase === 'to_gate2' && pT >= 1.0) {
+      phase = 'pass'; pT = 0;
+      setStatus('GREEN CHECKMARK! Auto checks + Fresh-Eyes Reviewer approved!');
+      spawn(690, 175, '0 ERRORS ✓', '#5fd38d');
+      spawn(690, 215, 'EDGE CASES ✓', '#6bd6ff');
+    } else if (phase === 'pass' && pT >= 1.2) {
+      phase = 'shipped'; pT = 0;
+      setStatus('SHIPPED CLEANLY! Player plays with zero crashes!');
+      const msgs = ['SMOOTH!', '0 BUGS!', 'GG!', 'VERIFIED ✓'];
+      for (let k = 0; k < 10; k++) spawn(1140, 200, msgs[k % msgs.length], k % 2 ? '#5fd38d' : '#ffd21f');
+    }
+
+    ctx.save();
+    if (shake > 0) ctx.translate((Math.random() - .5) * 16 * shake, (Math.random() - .5) * 16 * shake);
+    ctx.fillStyle = '#07090b';
+    ctx.fillRect(0, 0, W, H);
+
+    // Header banner
+    ctx.textAlign = 'center';
+    ctx.font = '700 23px "JetBrains Mono", monospace';
+    if (mode === 'blind') {
+      ctx.fillStyle = phase === 'crashed' ? '#ff7a6b' : '#ffd21f';
+      ctx.fillText(
+        phase === 'crashed'
+          ? 'CRASH! "All done!" had 2 hidden bugs — straight into the Player!'
+          : 'BLIND TRUST: Builder hands code straight to the Player (no check gate)',
+        W / 2, 40
+      );
+    } else {
+      ctx.fillStyle = phase === 'shipped' ? '#5fd38d' : (phase === 'bounce' || phase === 'inspect1') ? '#ffd21f' : '#6bd6ff';
+      ctx.fillText(
+        phase === 'shipped'
+          ? 'VERIFIED & SHIPPED! 2 bugs caught early — Player gets a crash-free game!'
+          : phase === 'bounce' || phase === 'fixing'
+          ? 'GATE CAUGHT 2 BUGS! Bounced back to Builder before Player ever saw it!'
+          : 'VERIFICATION LOOP: Every draft must pass Auto Checks + Fresh-Eyes Reviewer',
+        W / 2, 40
+      );
+    }
+
+    // Track line
+    ctx.strokeStyle = '#2a3037';
+    ctx.lineWidth = 4;
+    ctx.setLineDash([10, 10]);
+    ctx.beginPath(); ctx.moveTo(310, 230); ctx.lineTo(1000, 230); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Left Station: Builder Desk
+    const bLine1 = phase === 'fixing' ? 'Fixing 2 bugs...' : (phase === 'to_gate2' || phase === 'pass' || phase === 'shipped') ? 'Build v2 (VERIFIED)' : 'Build v1 ("All done!")';
+    const bLine2 = phase === 'fixing' ? 'Re-running game checks' : (phase === 'to_gate2' || phase === 'pass' || phase === 'shipped') ? '0 errors · ready!' : '2 hidden bugs inside!';
+    drawBox(48, 115, 290, 200, 'BUILDER DESK', 'AI writes first draft', '#6bd6ff', bLine1, bLine2, phase === 'fixing' ? '#ffd21f' : '#6bd6ff');
+
+    // Middle Station: Test & Check Gate (only in loop mode; dashed empty slot in blind mode)
+    if (mode === 'loop') {
+      const gateAccent = (phase === 'bounce') ? '#ff7a6b' : (phase === 'pass' || phase === 'shipped') ? '#5fd38d' : '#c59bff';
+      const g1 = phase === 'inspect1' ? 'Scanning draft...' : phase === 'bounce' || phase === 'fixing' ? 'REJECTED: 2 BUGS!' : (phase === 'pass' || phase === 'shipped') ? 'APPROVED ✓' : 'Auto Checks +';
+      const g2 = phase === 'inspect1' ? 'Checking edge cases' : phase === 'bounce' || phase === 'fixing' ? 'Typo + negative coins' : (phase === 'pass' || phase === 'shipped') ? '0 errors · 0 exploits' : 'Fresh-Eyes Reviewer';
+      drawBox(520, 95, 340, 220, 'TEST & CHECK GATE', 'Proof + Fresh-Eyes Chat', gateAccent, g1, g2, gateAccent);
+
+      // Reviewer Hornet hovering by the gate
+      const revMood = phase === 'bounce' ? 'sweat' : 'happy';
+      drawHornet(ctx, 690, 358 + Math.sin(t * 7) * 4, 1.25, -1, revMood, t, '#c59bff');
+      ctx.fillStyle = '#c59bff';
+      ctx.font = '700 16px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('Fresh-Eyes Reviewer Hornet', 690, 402);
+    } else {
+      ctx.save();
+      ctx.setLineDash([8, 8]);
+      ctx.strokeStyle = '#ff7a6b';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(540, 145, 300, 120);
+      ctx.restore();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ff7a6b';
+      ctx.font = '700 18px "JetBrains Mono", monospace';
+      ctx.fillText('NO TEST GATE', 690, 198);
+      ctx.fillStyle = '#a8b0b8';
+      ctx.font = '600 15px "JetBrains Mono", monospace';
+      ctx.fillText('(Nobody checked the code!)', 690, 224);
+    }
+
+    // Right Station: Player Arcade
+    const pAccent = phase === 'crashed' ? '#ff7a6b' : phase === 'shipped' ? '#5fd38d' : '#ffd21f';
+    const p1 = phase === 'crashed' ? 'RED ERROR CRASH!' : phase === 'shipped' ? 'PLAYING SMOOTHLY ✓' : 'Waiting to hit Play...';
+    const p2 = phase === 'crashed' ? 'Game froze on line 7' : phase === 'shipped' ? 'Zero crashes · 10/10 fun' : 'Expects a working game';
+    drawBox(1020, 115, 310, 200, 'PLAYER ARCADE', 'Hits Play in Godot', pAccent, p1, p2, pAccent);
+
+    // Builder Hornet + Cartridge animation
+    let hx = 195, hy = 358, face = 1, mood = 'happy';
+    let showCart = false, cx = hx, cy = hy - 55, cLabel = 'v1 (2 bugs)', cAccent = '#ffd21f';
+
+    if (mode === 'blind') {
+      if (phase === 'to_player') {
+        const u = Math.min(1, pT / 1.6);
+        hx = 260 + u * 740; hy = 230 + Math.sin(t * 10) * 6;
+        showCart = true; cx = hx; cy = hy - 48; cLabel = '"All done!"'; cAccent = '#ffd21f';
+      } else if (phase === 'crashed') {
+        hx = 940; hy = 358; face = -1; mood = 'dizzy';
+      }
+    } else {
+      if (phase === 'to_gate1') {
+        const u = Math.min(1, pT / 1.1);
+        hx = 260 + u * 230; hy = 230 + Math.sin(t * 10) * 5;
+        showCart = true; cx = hx; cy = hy - 48; cLabel = 'Draft v1'; cAccent = '#ffd21f';
+      } else if (phase === 'inspect1') {
+        hx = 470; hy = 230 + Math.sin(t * 8) * 4;
+        showCart = true; cx = 690; cy = 278; cLabel = 'Scanning...'; cAccent = '#c59bff';
+      } else if (phase === 'bounce') {
+        const u = Math.min(1, pT / 1.0);
+        hx = 470 - u * 230; hy = 230 - Math.sin(u * Math.PI) * 55; face = -1; mood = 'sweat';
+        showCart = true; cx = hx; cy = hy - 48; cLabel = '2 BUGS FOUND!'; cAccent = '#ff7a6b';
+      } else if (phase === 'fixing') {
+        hx = 195 + Math.sin(t * 14) * 14; hy = 358; mood = 'sweat';
+      } else if (phase === 'to_gate2') {
+        const u = Math.min(1, pT / 1.0);
+        hx = 260 + u * 230; hy = 230 + Math.sin(t * 10) * 5;
+        showCart = true; cx = hx; cy = hy - 48; cLabel = 'Fixed v2 ✓'; cAccent = '#5fd38d';
+      } else if (phase === 'pass') {
+        const u = Math.min(1, pT / 1.2);
+        hx = 860 + u * 160; hy = 230 + Math.sin(t * 10) * 5;
+        showCart = true; cx = hx; cy = hy - 48; cLabel = 'VERIFIED ✓'; cAccent = '#5fd38d';
+      } else if (phase === 'shipped') {
+        hx = 195; hy = 358; mood = 'happy';
+      }
+    }
+
+    drawHornet(ctx, hx, hy, 1.3, face, mood, t, '#6bd6ff');
+    if (showCart) drawCartridge(cx, cy, cLabel, cAccent);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#6bd6ff';
+    ctx.font = '700 16px "JetBrains Mono", monospace';
+    ctx.fillText('Builder Hornet', 195, 402);
+
+    // Sparks
+    sparks = sparks.filter(s => s.life > 0);
+    for (const s of sparks) {
+      s.life -= dt;
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.vy += 220 * dt;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, s.life / s.max);
+      ctx.fillStyle = s.color;
+      ctx.font = '700 20px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(s.text, s.x, s.y);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  $('v-mode-blind').onclick = () => setMode('blind');
+  $('v-mode-loop').onclick = () => setMode('loop');
+  $('v-go').onclick = launch;
+  $('v-reset').onclick = reset;
+
+  reset();
+  frame(0);
+  animate(cv, frame);
+})();
+
+// =============================================================
+// SLIDE 7: INTERACTIVE 3-STEP BUG CATCHER ("COIN SHOP")
+// =============================================================
+(() => {
+  const done = { s1: false, s2: false, s3: false };
+
+  function render() {
+    const count = (done.s1 ? 1 : 0) + (done.s2 ? 1 : 0) + (done.s3 ? 1 : 0);
+    const left = 3 - count;
+
+    const pill = $('bc-pill');
+    if (left === 0) {
+      pill.textContent = '0 BUGS · SAFE TO SHIP ✓';
+      pill.className = 'badge-pill ok';
+    } else {
+      pill.textContent = `${left} HIDDEN BUG${left === 1 ? '' : 'S'}!`;
+      pill.className = 'badge-pill bad';
+    }
+    $('bc-score').textContent = `${count} / 3 checks`;
+    $('bc-score').className = count === 3 ? 'badge-pill ok' : 'badge-pill gold';
+
+    // Line 7: Syntax / Run check
+    const lSyn = $('bc-l-syn');
+    lSyn.className = done.s1 ? 'code-line fixed' : 'code-line buggy';
+    lSyn.innerHTML = done.s1
+      ? '<span class="ln">7</span><span>&nbsp;&nbsp;player.coins -= sword_cost  # FIXED!</span>'
+      : '<span class="ln">7</span><span>&nbsp;&nbsp;player.coin -= sword_cost  # TYPO!</span>';
+
+    // Line 5: Edge-Case check
+    const lEdge = $('bc-l-edge');
+    lEdge.className = done.s2 ? 'code-line fixed' : 'code-line hidden-fix';
+    lEdge.innerHTML = done.s2
+      ? '<span class="ln">5</span><span>&nbsp;&nbsp;if player.coins &lt; sword_cost: return</span>'
+      : '<span class="ln">5</span><span>&nbsp;&nbsp;# (no check if player has 50 coins!)</span>';
+
+    // Line 6: Fresh-Eyes review
+    const lFresh = $('bc-l-fresh');
+    lFresh.className = done.s3 ? 'code-line fixed' : 'code-line hidden-fix';
+    lFresh.innerHTML = done.s3
+      ? '<span class="ln">6</span><span>&nbsp;&nbsp;if player.has_sword: return</span>'
+      : '<span class="ln">6</span><span>&nbsp;&nbsp;# (no check if already owned / double-click!)</span>';
+
+    // Cards
+    $('bc-card-1').classList.toggle('caught', done.s1);
+    $('bc-st-1').textContent = done.s1 ? 'CAUGHT & FIXED ✓' : 'WAITING';
+    $('bc-desc-1').textContent = done.s1
+      ? 'Caught typo: player.coin crashed! Patched to player.coins.'
+      : 'Does the game even start and run without red errors?';
+
+    $('bc-card-2').classList.toggle('caught', done.s2);
+    $('bc-st-2').textContent = done.s2 ? 'CAUGHT & FIXED ✓' : 'WAITING';
+    $('bc-desc-2').textContent = done.s2
+      ? 'Caught exploit: 0 coins went to -50! Added minimum coin guard.'
+      : 'What if the player clicks Buy with 0 coins?';
+
+    $('bc-card-3').classList.toggle('caught', done.s3);
+    $('bc-st-3').textContent = done.s3 ? 'CAUGHT & FIXED ✓' : 'WAITING';
+    $('bc-desc-3').textContent = done.s3
+      ? 'Caught spam-click bug: buying twice drained coins! Added ownership check.'
+      : 'What if a picky tester spams Buy twice in a row?';
+
+    $('bc-btn-1').setAttribute('aria-pressed', String(done.s1));
+    $('bc-btn-2').setAttribute('aria-pressed', String(done.s2));
+    $('bc-btn-3').setAttribute('aria-pressed', String(done.s3));
+  }
+
+  $('bc-btn-1').onclick = () => { done.s1 = true; render(); };
+  $('bc-btn-2').onclick = () => { done.s2 = true; render(); };
+  $('bc-btn-3').onclick = () => { done.s3 = true; render(); };
+  $('bc-reset').onclick = () => { done.s1 = false; done.s2 = false; done.s3 = false; render(); };
+  render();
+})();
+
+document.querySelectorAll('.quiz .btn').forEach(b => b.onclick = () => b.classList.add(b.dataset.ok === '1' ? 'right' : 'wrong'));
+</script>
+</html>

@@ -1,0 +1,926 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bonus: AI as Your Coach — Learn While You Build</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Graduate&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root {
+  --ink: #07090b;
+  --panel: #12161a;
+  --line: #2a3037;
+  --gold: #ffd21f;
+  --paper: #f5f2e8;
+  --muted: #a8b0b8;
+  --good: #5fd38d;
+  --bad: #ff7a6b;
+  --cyan: #6bd6ff;
+  --purple: #c59bff;
+  --trace: rgba(255, 210, 31, .14);
+  --display: "Graduate", "Rockwell Extra Bold", Georgia, serif;
+  --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--ink); color: var(--paper); font-family: var(--body); overflow: hidden; }
+.viewport { position: fixed; inset: 0; display: grid; place-items: center; padding-inline: 16px; }
+.stage { width: 1600px; height: 900px; position: absolute; top: 50%; left: 50%; transform-origin: center; flex: none; }
+.slide {
+  position: absolute; inset: 0; padding: 54px 96px 64px; display: flex; flex-direction: column; gap: 22px;
+  background:
+    linear-gradient(90deg, var(--trace) 1px, transparent 1px) 0 0 / 80px 80px,
+    linear-gradient(var(--trace) 1px, transparent 1px) 0 0 / 80px 80px,
+    var(--ink);
+  border: 1px solid var(--line);
+  opacity: 0; visibility: hidden; transition: opacity .35s ease;
+}
+.slide.on { opacity: 1; visibility: visible; }
+.slide::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 18px;
+  background: repeating-linear-gradient(-45deg, var(--gold) 0 28px, var(--ink) 28px 56px); }
+.eyebrow { font-family: var(--mono); font-size: 23px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+h1, h2 { font-family: var(--display); font-weight: 400; margin: 0; text-wrap: balance; line-height: 1.04; text-transform: uppercase; }
+h1 { font-size: 82px; }
+h2 { font-size: 60px; }
+h1 em, h2 em { font-style: normal; color: var(--gold); }
+p, li { font-size: 29px; line-height: 1.36; margin: 0; }
+.lede { font-size: 33px; color: var(--muted); max-width: 38ch; }
+.muted { color: var(--muted); }
+.gold { color: var(--gold); }
+.good { color: var(--good); }
+.bad { color: var(--bad); }
+.cyan { color: var(--cyan); }
+.purple { color: var(--purple); }
+.small { font-size: 23px; }
+.big-q { font-family: var(--display); font-size: 72px; line-height: 1.08; text-transform: uppercase; text-wrap: balance; margin: auto 0; max-width: 24ch; }
+.big-q em { font-style: normal; color: var(--gold); }
+.plan { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 2px; }
+.plan span { font-family: var(--mono); font-size: 19px; background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--gold); padding: 7px 12px; color: var(--paper); }
+.plan strong { color: var(--gold); margin-right: 6px; }
+.cue { font-family: var(--mono); font-size: 19px; line-height: 1.3; background: rgba(255,210,31,.09); border: 1px solid rgba(255,210,31,.45); border-left: 5px solid var(--gold); padding: 8px 14px; color: var(--paper); }
+.cue strong { color: var(--gold); text-transform: uppercase; margin-right: 6px; }
+.callout { font-size: 28px; border-left: 8px solid var(--gold); padding-left: 22px; }
+.callout em { font-style: normal; color: var(--gold); }
+.title { flex-direction: row; align-items: center; gap: 48px; }
+.title .words { display: flex; flex-direction: column; gap: 20px; flex: 1; min-width: 0; }
+.title img { width: 400px; height: 400px; object-fit: cover; border-radius: 50%; border: 6px solid var(--gold); box-shadow: 0 0 80px rgba(255,210,31,.25); flex: none; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; flex: 1; min-height: 0; }
+.cols.three { grid-template-columns: 1fr 1fr 1fr; gap: 24px; }
+.grid-2x2 { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 22px; flex: 1; min-height: 0; }
+.panel { background: var(--panel); border: 1px solid var(--line); padding: 24px 28px; display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; }
+.panel.top { border-top: 8px solid var(--gold); }
+.panel.top-good { border-top: 8px solid var(--good); }
+.panel.top-bad { border-top: 8px solid var(--bad); }
+.panel.top-cyan { border-top: 8px solid var(--cyan); }
+.panel.top-purple { border-top: 8px solid var(--purple); }
+.panel h3 { font-family: var(--display); font-weight: 400; font-size: 34px; margin: 0; text-transform: uppercase; color: var(--gold); }
+.panel.top-good h3 { color: var(--good); }
+.panel.top-bad h3 { color: var(--bad); }
+.panel.top-cyan h3 { color: var(--cyan); }
+.panel.top-purple h3 { color: var(--purple); }
+.panel p, .panel li { font-size: 26px; }
+ul.tight { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 11px; }
+ul.tight li::marker { color: var(--gold); }
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; counter-reset: s; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 68px 1fr; align-items: baseline; font-size: 30px; line-height: 1.26; }
+.steps li::before { content: counter(s); font-family: var(--display); font-size: 48px; color: var(--gold); }
+.steps code, code { font-family: var(--mono); color: var(--gold); font-size: .88em; }
+.steps small { display: block; font-size: 23px; color: var(--muted); margin-top: 4px; }
+
+.btn { font: 600 22px var(--mono); background: var(--panel); color: var(--paper); border: 2px solid var(--line); padding: 10px 18px; cursor: pointer; }
+.btn:hover { border-color: var(--gold); color: var(--gold); }
+.btn.primary { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+.btn.primary:hover { color: var(--ink); filter: brightness(1.08); }
+.btn.good-btn { background: var(--good); color: var(--ink); border-color: var(--good); }
+.btn.good-btn:hover { color: var(--ink); filter: brightness(1.08); }
+.btn.bad-btn { background: rgba(255,122,107,.16); color: var(--bad); border-color: var(--bad); }
+.btn.bad-btn:hover { background: var(--bad); color: var(--ink); }
+.btn[aria-pressed=true] { background: rgba(255,210,31,.16); border-color: var(--gold); color: var(--gold); }
+.btn.bad-btn[aria-pressed=true] { background: var(--bad); border-color: var(--bad); color: var(--ink); }
+.btn.good-btn[aria-pressed=true] { background: var(--good); border-color: var(--good); color: var(--ink); }
+.btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+
+details { background: var(--panel); padding: 14px 22px; border-left: 6px solid var(--gold); }
+summary { font: 600 23px var(--mono); color: var(--gold); cursor: pointer; }
+details p { margin-top: 10px; font-size: 24px; }
+summary:focus-visible { outline: 3px solid var(--gold); }
+
+.quiz { display: flex; flex-direction: column; gap: 22px; }
+.quiz .q { font-size: 30px; font-weight: 700; }
+.quiz .opts { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+.quiz .btn { font-size: 21px; padding: 10px 16px; }
+.quiz .btn.right { background: var(--good); border-color: var(--good); color: var(--ink); }
+.quiz .btn.wrong { background: transparent; border-color: var(--bad); color: var(--bad); text-decoration: line-through; }
+
+.cmd { background: var(--ink); border: 1px solid var(--line); border-left: 4px solid var(--gold); padding: 11px 15px; font-family: var(--mono); font-size: 19px; line-height: 1.38; color: var(--paper); }
+.cmd.cyan-bar { border-left-color: var(--cyan); }
+.cmd.good-bar { border-left-color: var(--good); }
+.cmd.purple-bar { border-left-color: var(--purple); }
+
+/* Interactive Coach Deck (Slide 6) */
+.coach-deck { display: grid; grid-template-columns: 440px 1fr; gap: 24px; flex: 1; min-height: 0; }
+.deck-btns { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.deck-btn {
+  text-align: left; background: var(--panel); border: 2px solid var(--line); border-left: 6px solid var(--line);
+  padding: 14px 16px; cursor: pointer; color: var(--paper); display: flex; flex-direction: column; gap: 5px;
+  transition: border-color .18s ease, background .18s ease;
+}
+.deck-btn:hover { border-color: var(--gold); }
+.deck-btn[aria-pressed=true] { background: rgba(255,210,31,.11); border-color: var(--gold); border-left-color: var(--gold); }
+.deck-btn .db-title { font-family: var(--display); font-size: 25px; text-transform: uppercase; color: var(--gold); display: flex; justify-content: space-between; align-items: center; }
+.deck-btn .db-tag { font-family: var(--mono); font-size: 14px; padding: 2px 8px; border: 1px solid var(--line); color: var(--muted); }
+.deck-btn.seen .db-tag { border-color: var(--good); color: var(--good); }
+.deck-btn .db-quote { font-family: var(--mono); font-size: 15px; color: var(--muted); line-height: 1.3; }
+.deck-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+.coach-screen {
+  background: var(--panel); border: 1px solid var(--line); border-top: 8px solid var(--gold);
+  padding: 18px 24px; display: flex; flex-direction: column; gap: 14px; min-height: 0;
+}
+.coach-you {
+  background: var(--ink); border: 1px solid var(--line); border-left: 5px solid var(--cyan);
+  padding: 11px 16px; font-family: var(--mono); font-size: 19px; color: var(--cyan);
+}
+.coach-you strong { color: var(--paper); margin-right: 8px; }
+.coach-reply {
+  background: var(--ink); border: 1px solid var(--line); padding: 18px 20px; flex: 1;
+  display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow: hidden;
+}
+.coach-reply .reply-head { font-family: var(--mono); font-size: 17px; text-transform: uppercase; letter-spacing: .08em; color: var(--good); display: flex; justify-content: space-between; }
+.coach-reply p { font-size: 22px; line-height: 1.38; color: var(--paper); }
+.coach-reply pre {
+  margin: 0; background: #12161a; border: 1px solid var(--line); padding: 12px 16px;
+  font-family: var(--mono); font-size: 17px; line-height: 1.42; color: var(--gold); white-space: pre; overflow-x: auto;
+}
+.coach-reply ul { margin: 0; padding-left: 1.15em; display: flex; flex-direction: column; gap: 8px; }
+.coach-reply li { font-size: 21px; line-height: 1.34; }
+.coach-reply li::marker { color: var(--gold); }
+.coach-footer { display: flex; justify-content: space-between; align-items: center; font-family: var(--mono); font-size: 18px; color: var(--muted); }
+.xp-pill { background: rgba(95,211,141,.14); border: 1px solid var(--good); color: var(--good); padding: 4px 12px; font-weight: 600; }
+
+/* Animated canvases */
+canvas.anim { background: var(--ink); border: 2px solid var(--line); width: 100%; height: auto; display: block; }
+.anim-panel { background: var(--panel); border: 1px solid var(--line); border-top: 8px solid var(--gold); padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+
+.slide:has(.cue) { padding: 42px 84px 48px; gap: 14px; }
+.slide:has(.cue) h2 { font-size: 52px; }
+.slide:has(.cue) .panel { padding: 18px 22px; gap: 12px; }
+
+.notes { display: none; }
+.notes-panel { position: fixed; left: 0; right: 0; bottom: 0; max-height: 46vh; overflow: auto; background: #f5f2e8; color: #07090b; border-top: 6px solid var(--gold); padding: 14px 24px 64px 24px; z-index: 4; display: none; font: 19px/1.45 var(--body); }
+body.show-notes .notes-panel { display: block; }
+.notes-panel h4 { margin: 0 0 6px; font: 600 15px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.notes-panel ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; }
+.notes-panel li { font-size: 19px; line-height: 1.45; }
+.notes-panel code { color: #07090b; background: #e4dcc0; padding: 1px 6px; font-size: 17px; }
+
+.nav { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 8px; align-items: center; z-index: 5; }
+.nav button { font: 600 15px var(--mono); background: var(--panel); color: var(--paper); border: 1px solid var(--line); padding: 8px 12px; cursor: pointer; }
+.nav button:hover { border-color: var(--gold); color: var(--gold); }
+.count { font: 15px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; padding-inline: 6px; }
+@media (prefers-reduced-motion: reduce) { .slide { transition: none; } }
+</style>
+<div class="viewport"><main class="stage" id="stage">
+
+<!-- SLIDE 1: TITLE -->
+<section class="slide title on" aria-label="Bonus lesson title">
+<aside class="notes" data-time="1 min"><ul>
+  <li><strong>Say out loud:</strong> "Tonight's bonus superpower isn't about typing faster — it's about making YOU smarter every single time you build with Antigravity. We're turning AI from a mystery vending machine into your personal 24/7 coding and game-design coach."</li>
+  <li><strong>Click / Do:</strong> Keep the title slide up while students settle in, then press Right Arrow to launch the warm-up question.</li>
+  <li><strong>Takeaway:</strong> AI can either do the work *instead* of you or teach you *while* you build — and tonight students learn how to choose Coach Mode.</li>
+</ul></aside>
+<div class="words">
+  <div class="eyebrow">Bonus Lesson · Level Up Your Brain</div>
+  <h1>AI as your <em>coach</em>: learn while you build</h1>
+  <p class="lede">Stop just hitting "Accept All" and hoping your game works. Turn Antigravity into your personal 24/7 coding &amp; game-design coach.</p>
+  <div class="plan">
+    <span><strong>Trap:</strong> The vibe-coder freeze</span>
+    <span><strong>Demos:</strong> Vending machine vs. coach</span>
+    <span><strong>Toolkit:</strong> 4 coach prompts to steal</span>
+  </div>
+</div>
+<img alt="Cadott hornet mascot on a circuit board" src="/assets/hornet.jpg">
+</section>
+
+<!-- SLIDE 2: WARM-UP -->
+<section class="slide" aria-label="Warm-up: the vibe-coder freeze">
+<aside class="notes" data-time="2 min"><ul>
+  <li><strong>Say out loud:</strong> "Be totally honest — show of hands! Have you ever clicked 'Accept All' 50 or 100 times in a row, your game looks cool, and then someone walks up and asks 'Whoa, how does your enemy AI work?' and your brain completely freezes?"</li>
+  <li><strong>Click / Do:</strong> Raise your own hand first so kids feel safe laughing about it, pause 5 seconds for hands, then advance to Slide 3.</li>
+  <li><strong>Takeaway:</strong> Everyone falls into the vibe-coder trap at first — noticing it is step one to becoming a real builder.</li>
+</ul></aside>
+<div class="eyebrow">Warm-up · be honest</div>
+<p class="big-q">Ever hit "Accept All" 100 times, then <em>freeze</em> when someone asks "how does your enemy AI work?"</p>
+<p class="lede">You built something awesome — you deserve to actually understand how it ticks (and know how to fix it when it breaks).</p>
+</section>
+
+<!-- SLIDE 3: THE VIBE-CODER TRAP -->
+<section class="slide" aria-label="Vending machine vs personal coach">
+<aside class="notes" data-time="3 min"><ul>
+  <li><strong>Say out loud:</strong> "There are two totally different ways to use AI. Mode 1 is the Vending Machine: you mash a button, a mystery black box drops out, and if it breaks you're completely stuck. Mode 2 is the Personal Coach: AI still helps you build fast, AND it explains the map, gives you fun design choices, and levels up your brain."</li>
+  <li><strong>Click / Do:</strong> Gesture to the red Vending Machine column on the left, then the green Personal Coach column on the right.</li>
+  <li><strong>Takeaway:</strong> Same AI tool, totally different result — a vending machine keeps you helpless, while a coach turns you into a Game Director.</li>
+</ul></aside>
+<div class="eyebrow">Two ways to use AI · pick your mode</div>
+<h2 style="font-size:56px">Vending machine vs. <em>personal coach</em></h2>
+<div class="cols">
+  <div class="panel top-bad">
+    <h3>Vending Machine Mode</h3>
+    <ul class="tight">
+      <li>Mash <strong>"Accept All"</strong> 100 times without reading a word.</li>
+      <li>Your game becomes a <strong>mystery black box</strong> you don't recognize.</li>
+      <li>When a bug pops up, you're <strong>helpless</strong> — you can only type <code>"fix it"</code> and pray.</li>
+    </ul>
+  </div>
+  <div class="panel top-good">
+    <h3>Personal Coach Mode</h3>
+    <ul class="tight">
+      <li>Antigravity builds with you <strong>AND explains what it changed</strong> in plain English.</li>
+      <li>You see the <strong>map of your project</strong> and pick between cool game-design options.</li>
+      <li>Every club night you learn <strong>real coding &amp; design skills</strong> you keep forever.</li>
+    </ul>
+  </div>
+</div>
+<p class="callout">A vending machine hands you a mystery box. A <em>coach</em> levels you up every single round.</p>
+</section>
+
+<!-- SLIDE 4: INTERACTIVE DEMO #1 — VENDING MACHINE VS PERSONAL COACH -->
+<section class="slide" aria-label="Interactive demo: vending machine vs personal coach">
+<aside class="notes" data-time="4 min"><ul>
+  <li><strong>Say out loud:</strong> "Let's watch both modes in action! First, let's hit the button in Vending Machine Mode — watch what drops out and watch the Brain XP meter on the right. Now let's flip to Coach Mode and click Run Turn a couple times — watch the Hornet Coach explain the map and watch our Game Director XP level up!"</li>
+  <li><strong>Click / Do:</strong> Start in <strong>Vending Machine Mode</strong> and click <strong>Run Turn!</strong> twice (watch the mystery box &amp; 0% brain meter). Then switch to <strong>Coach Mode</strong> and click <strong>Run Turn!</strong> 3 times to level up from LVL 1 to LVL 3.</li>
+  <li><strong>Takeaway:</strong> Every turn in Vending Machine Mode leaves your brain at 0%, while every turn in Coach Mode compounds your Game Director XP.</li>
+</ul></aside>
+<div class="eyebrow">Live demo · watch your brain meter</div>
+<h2>Vending machine vs. <em>personal coach</em></h2>
+<div class="cue"><strong>Try both modes:</strong> Click <strong>Run Turn!</strong> in <em>Vending Machine Mode</em> first — then switch to <em>Coach Mode</em> and click <strong>Run Turn!</strong> 3 times to level up!</div>
+<div class="anim-panel live">
+  <canvas class="anim" id="coach-canvas" width="1380" height="430" aria-label="Animated comparison of using AI as a vending machine with zero learning versus a personal Hornet coach that levels up your Game Director XP"></canvas>
+  <div class="row">
+    <button class="btn bad-btn" id="vm-mode-vending" aria-pressed="true">Mode: Vending Machine</button>
+    <button class="btn good-btn" id="vm-mode-coach" aria-pressed="false">Mode: Personal Coach</button>
+    <button class="btn primary" id="vm-run">Run Turn!</button>
+    <button class="btn" id="vm-reset" style="margin-left:auto">Reset</button>
+  </div>
+</div>
+</section>
+
+<!-- SLIDE 5: THE 4 COACH PROMPTS -->
+<section class="slide" aria-label="The 4 coach prompts every student should steal">
+<aside class="notes" data-time="3 min"><ul>
+  <li><strong>Say out loud:</strong> "You don't need to guess what to ask your coach — here are the 4 exact Coach Prompts every builder in this room should steal. Explain It turns jargon into 7th-grade English. Map My Project draws how your files connect. Design Coach critiques your fun factor. And Teach Me One Thing gives you a 30-second micro-lesson."</li>
+  <li><strong>Click / Do:</strong> Read the 4 bold titles out loud across the 2×2 grid, then tell students: "On the next slide we're going to press all 4 buttons and see what Antigravity actually says back!"</li>
+  <li><strong>Takeaway:</strong> Four one-sentence prompts unlock 24/7 tutoring, project maps, game-design feedback, and bite-sized coding lessons.</li>
+</ul></aside>
+<div class="eyebrow">Your toolkit · copy &amp; paste these</div>
+<h2 style="font-size:54px">The <em>4 coach prompts</em> to steal</h2>
+<div class="grid-2x2">
+  <div class="panel top-cyan" style="padding:18px 22px;gap:10px">
+    <h3 style="font-size:30px">1. Explain It</h3>
+    <div class="cmd cyan-bar">"Explain what you just changed like I'm in 7th grade — no jargon!"</div>
+    <p class="small muted">Turns scary walls of code into plain English in 10 seconds.</p>
+  </div>
+  <div class="panel top-good" style="padding:18px 22px;gap:10px">
+    <h3 style="font-size:30px">2. Map My Project</h3>
+    <div class="cmd good-bar">"Draw me a simple map of how my game's files talk to each other."</div>
+    <p class="small muted">Shows how your player, enemies, and HUD connect.</p>
+  </div>
+  <div class="panel top" style="padding:18px 22px;gap:10px">
+    <h3 style="font-size:30px">3. Design Coach</h3>
+    <div class="cmd">"Critique my game's fun factor and suggest 3 ways to make it more exciting."</div>
+    <p class="small muted">Gets honest playtester ideas before you show your friends.</p>
+  </div>
+  <div class="panel top-purple" style="padding:18px 22px;gap:10px">
+    <h3 style="font-size:30px">4. Teach Me One Thing</h3>
+    <div class="cmd purple-bar">"Pick 1 cool programming idea from what we just built and teach it to me in 30 seconds."</div>
+    <p class="small muted">Levels up your real coding brain 1 tiny idea at a time.</p>
+  </div>
+</div>
+</section>
+
+<!-- SLIDE 6: INTERACTIVE DEMO #2 — THE COACH DECK -->
+<section class="slide" aria-label="Interactive coach prompt deck">
+<aside class="notes" data-time="4 min"><ul>
+  <li><strong>Say out loud:</strong> "Let's test-drive all 4 Coach Prompts on a real Godot platformer game! Which one should we click first?"</li>
+  <li><strong>Click / Do:</strong> Click each of the 4 Coach Prompt buttons on the left (Explain It, Map My Project, Design Coach, Teach Me One Thing) and read the highlighted takeaway from Antigravity's response on the right until the XP bar hits 4/4.</li>
+  <li><strong>Takeaway:</strong> Look how short, friendly, and useful every coach reply is — zero boring textbook lectures, 100% about *your* own game.</li>
+</ul></aside>
+<div class="eyebrow">Live demo · click any coach prompt</div>
+<h2>Test-drive the <em>Coach Deck</em></h2>
+<div class="cue"><strong>Click all 4 buttons:</strong> See realistic, kid-friendly Antigravity coach replies for a real Godot game!</div>
+<div class="coach-deck live">
+  <div class="deck-btns" id="deck-btns">
+    <button class="deck-btn seen" data-prompt="explain" aria-pressed="true">
+      <div class="db-title"><span>1. Explain It</span><span class="db-tag">TRY IT</span></div>
+      <div class="db-quote">"Explain what you just changed like I'm in 7th grade — no jargon!"</div>
+    </button>
+    <button class="deck-btn" data-prompt="map" aria-pressed="false">
+      <div class="db-title"><span>2. Map My Project</span><span class="db-tag">TRY IT</span></div>
+      <div class="db-quote">"Draw me a simple map of how my game's files talk to each other."</div>
+    </button>
+    <button class="deck-btn" data-prompt="design" aria-pressed="false">
+      <div class="db-title"><span>3. Design Coach</span><span class="db-tag">TRY IT</span></div>
+      <div class="db-quote">"Critique my game's fun factor and suggest 3 ways to make it more exciting."</div>
+    </button>
+    <button class="deck-btn" data-prompt="teach" aria-pressed="false">
+      <div class="db-title"><span>4. Teach Me One Thing</span><span class="db-tag">TRY IT</span></div>
+      <div class="db-quote">"Pick 1 cool programming idea from what we just built and teach it to me in 30 seconds."</div>
+    </button>
+  </div>
+  <div class="coach-screen" id="coach-screen">
+    <div class="coach-you" id="coach-you"></div>
+    <div class="coach-reply" id="coach-reply"></div>
+    <div class="coach-footer">
+      <span id="coach-progress">Prompts explored: 1 / 4</span>
+      <span class="xp-pill" id="coach-xp">+25 Game Director XP</span>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- SLIDE 7: WHY COACH MODE CRUSHES BUGS -->
+<section class="slide" aria-label="Why coach mode crushes bugs">
+<aside class="notes" data-time="2 min"><ul>
+  <li><strong>Say out loud:</strong> "Here's the secret payoff of Coach Mode: when a bug hits your game, you don't panic! Instead of typing 'fix it' ten times and watching AI break two other things, you already know which files talk to each other so you can point straight at the bug."</li>
+  <li><strong>Click / Do:</strong> Compare the left panic loop with the right sharp bug prompt; point out how knowing just 1 file name (`player.gd` → `hud.gd`) makes Antigravity fix it on the first try.</li>
+  <li><strong>Takeaway:</strong> You don't have to memorize every line of code — just knowing the map of your game makes you 5× faster at squashing bugs.</li>
+</ul></aside>
+<div class="eyebrow">The hidden superpower · debugging</div>
+<h2>Coach mode makes you <em>unstoppable</em> with bugs</h2>
+<div class="cols">
+  <div class="panel top-bad">
+    <h3>Vending-Machine Panic</h3>
+    <div class="cmd" style="border-left-color:var(--bad)">"my game is broken fix it pls"</div>
+    <ul class="tight">
+      <li>You don't know which file broke or why.</li>
+      <li>AI guesses blindly and accidentally breaks your jump or score.</li>
+      <li>You waste 20 minutes going in circles.</li>
+    </ul>
+  </div>
+  <div class="panel top-good">
+    <h3>Coach-Mode Precision</h3>
+    <div class="cmd good-bar">"My coin signal fires in player.gd, but hud.gd isn't updating the score. Walk me through why!"</div>
+    <ul class="tight">
+      <li>You know your project map, so you point straight at the problem.</li>
+      <li>Antigravity spots the exact bug on the <strong>first try</strong>.</li>
+      <li>You learn how to prevent that bug next time!</li>
+    </ul>
+  </div>
+</div>
+<p class="callout">You don't need to memorize every line — just know <em>how your pieces connect</em>.</p>
+</section>
+
+<!-- SLIDE 8: THE PLAYBOOK -->
+<section class="slide" aria-label="Club night playbook: vibe coder to real builder">
+<aside class="notes" data-time="2 min"><ul>
+  <li><strong>Say out loud:</strong> "How do you actually build this habit without slowing down your fun? Follow this 4-step Club Night Playbook: build 1 feature, spend 30 seconds running 1 Coach Prompt, let AI quiz you with 1 quick question, and see if you can pass the 20-second Neighbor Test."</li>
+  <li><strong>Click / Do:</strong> Count through the 4 steps on your fingers so students see it only adds 30 seconds per feature.</li>
+  <li><strong>Takeaway:</strong> Spending 30 seconds in Coach Mode after each feature turns one semester of club into real engineering skill.</li>
+</ul></aside>
+<div class="eyebrow">Club night playbook · 30 seconds per feature</div>
+<h2>From <em>vibe coder</em> to <em>real builder</em></h2>
+<ol class="steps">
+  <li><div><strong>Build 1 feature with Antigravity</strong> — keep shipping fast!<small>Add your new enemy, power-up, level, or UI screen just like normal.</small></div></li>
+  <li><div><strong>Pause for 30 seconds and run 1 Coach Prompt.</strong><small>Use <code>Explain It</code>, <code>Map My Project</code>, <code>Design Coach</code>, or <code>Teach Me One Thing</code>.</small></div></li>
+  <li><div><strong>Ask for a 1-question micro-check.</strong><small>Say: <code>"Quiz me with 1 quick question to make sure I got that!"</code> — zero pressure, huge memory boost.</small></div></li>
+  <li><div><strong>Pass the 20-Second Neighbor Test.</strong><small>Can you explain your favorite feature to a friend without reading the screen? Boom — you own it.</small></div></li>
+</ol>
+</section>
+
+<!-- SLIDE 9: QUIZ -->
+<section class="slide" aria-label="Did it stick quiz">
+<aside class="notes" data-time="2 min"><ul>
+  <li><strong>Say out loud:</strong> "Quick room check — vote with your hands before I click! Question 1: what happens if you hit Accept All 100 times? Question 2: which Coach Prompt shows how your files connect? Question 3: how long does Coach Mode take per feature?"</li>
+  <li><strong>Click / Do:</strong> Read each question, let the room shout/vote A, B, or C, then click the answer they picked (correct answers: 1B, 2B, 3B).</li>
+  <li><strong>Takeaway:</strong> Every student leaves knowing the vending-machine trap, the Map My Project prompt, and the 30-second habit.</li>
+</ul></aside>
+<div class="eyebrow">Quick check · vote, then click</div>
+<h2>Did it stick?</h2>
+<div class="quiz live">
+  <div>
+    <div class="q">1. What happens when you use AI like a vending machine and hit "Accept All" 100 times?</div>
+    <div class="opts">
+      <button class="btn" data-ok="0">You instantly become a senior game developer</button>
+      <button class="btn" data-ok="1">You have no idea how your game works and freeze when bugs hit</button>
+      <button class="btn" data-ok="0">Your game gets automatic multiplayer</button>
+    </div>
+  </div>
+  <div>
+    <div class="q">2. You just added an enemy and aren't sure how its files connect to your player. Which Coach Prompt fits best?</div>
+    <div class="opts">
+      <button class="btn" data-ok="0">"Delete everything and start over"</button>
+      <button class="btn" data-ok="1">"Draw me a simple map of how my game's files talk to each other."</button>
+      <button class="btn" data-ok="0">"Just fix it"</button>
+    </div>
+  </div>
+  <div>
+    <div class="q">3. How much time does it take to grow from vibe coder to real builder each club night?</div>
+    <div class="opts">
+      <button class="btn" data-ok="0">4 hours of textbook reading before you touch Godot</button>
+      <button class="btn" data-ok="1">About 30 seconds per feature using a Coach Prompt</button>
+      <button class="btn" data-ok="0">You can't learn coding while using AI</button>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- SLIDE 10: TODAY'S 5-MINUTE MISSION -->
+<section class="slide" aria-label="Today's 5-minute coach mission">
+<aside class="notes" data-time="5 min"><ul>
+  <li><strong>Say out loud:</strong> "Laptops open! Before you add your next big feature, you have a 5-Minute Coach Mission: run Map My Project on your game, run Explain It or Teach Me One Thing on a feature you built, and then turn to a neighbor and explain 1 cool thing about how your game works!"</li>
+  <li><strong>Click / Do:</strong> Leave this slide on the projector while walking the room; celebrate the first pair of students who pass the 20-second Neighbor Test.</li>
+  <li><strong>Takeaway:</strong> Students immediately experience Antigravity as a personal coach on their own real project before the lesson fades.</li>
+</ul></aside>
+<div class="eyebrow">Today's 5-minute mission · try it right now</div>
+<h2>Mission: turn AI into <em>your coach</em></h2>
+<ol class="steps">
+  <li><div><strong>Open your current Godot game or app in Antigravity.</strong><small>Any project works — even one you just started today!</small></div></li>
+  <li><div><strong>Run <code>Map My Project</code> first.</strong><small>Paste: <code>"Draw me a simple map of how my game's files talk to each other."</code></small></div></li>
+  <li><div><strong>Pick 1 feature and run <code>Explain It</code> or <code>Teach Me One Thing</code>.</strong><small>Bonus: try <code>Design Coach</code> and pick 1 of its 3 ideas to build next!</small></div></li>
+  <li><div><strong>Pass the 20-Second Neighbor Test!</strong><small>Turn to a neighbor and explain 1 cool thing about how your game actually works under the hood.</small></div></li>
+</ol>
+</section>
+
+</main></div>
+<div class="notes-panel" id="notes-panel"></div>
+
+<div class="nav">
+  <button id="prev" aria-label="Previous slide">←</button>
+  <span class="count" id="count"></span>
+  <button id="next" aria-label="Next slide">→</button>
+  <button id="notes-btn" title="Show teacher notes (N)">Notes</button>
+  <button id="notes-win" title="Open notes in a second window">Notes window</button>
+  <button id="full">Full screen</button>
+</div>
+
+<script>
+(() => {
+  const stage = document.getElementById('stage');
+  const slides = [...stage.querySelectorAll('.slide')];
+  const count = document.getElementById('count');
+  let i = 0;
+  const fromHash = () => {
+    const n = parseInt((location.hash.match(/^#s(\d+)$/) || [])[1], 10);
+    return Number.isFinite(n) && n >= 1 && n <= slides.length ? n - 1 : 0;
+  };
+  const show = n => {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('on', k === i));
+    count.textContent = `${i + 1} / ${slides.length}`;
+    try { history.replaceState(null, '', `#s${i + 1}`); } catch (e) {}
+    renderNotes();
+  };
+  let notesWin = null;
+  const notesHtml = () => {
+    const n = slides[i].querySelector('.notes');
+    const head = `Slide ${i + 1} of ${slides.length} · ${slides[i].getAttribute('aria-label')}${n?.dataset.time ? ' · ' + n.dataset.time : ''}`;
+    return `<h4>${head}</h4>${n ? n.innerHTML : '<p>No notes for this slide.</p>'}`;
+  };
+  const renderNotes = () => {
+    document.getElementById('notes-panel').innerHTML = notesHtml();
+    if (notesWin && !notesWin.closed) notesWin.document.getElementById('n').innerHTML = notesHtml();
+  };
+  document.getElementById('notes-btn').onclick = () => document.body.classList.toggle('show-notes');
+  document.getElementById('notes-win').onclick = () => {
+    notesWin = window.open('', 'deck-notes', 'width=720,height=820');
+    if (!notesWin) return;
+    notesWin.document.title = 'Teacher notes';
+    notesWin.document.body.innerHTML = '<style>body{font:22px/1.5 system-ui,sans-serif;margin:24px;background:#f5f2e8;color:#07090b}h4{font:600 16px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.08em}li{margin-bottom:10px}code{background:#e4dcc0;padding:1px 6px}</style><div id="n"></div>';
+    renderNotes();
+  };
+  const fit = () => {
+    const pad = document.fullscreenElement ? 0 : 32;
+    const s = Math.min((innerWidth - pad) / 1600, (innerHeight - pad) / 900);
+    stage.style.transform = `translate(-50%, -50%) scale(${s})`;
+  };
+  document.addEventListener('fullscreenchange', fit);
+  const typing = e => e.target.closest('input, textarea');
+  addEventListener('resize', fit);
+  addEventListener('keydown', e => {
+    if (typing(e) || e.target.closest('select')) return;
+    const onButton = e.target.closest('button, summary, a, select');
+    if (['ArrowRight', 'PageDown'].includes(e.key) || (!onButton && [' ', 'Enter'].includes(e.key))) { e.preventDefault(); show(i + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+    if (e.key.toLowerCase() === 'n') document.body.classList.toggle('show-notes');
+    if (e.key === 'Home') show(0);
+    if (e.key === 'End') show(slides.length - 1);
+  });
+  stage.addEventListener('click', e => {
+    if (e.target.closest('.live, a, details')) return;
+    const r = stage.getBoundingClientRect();
+    show(e.clientX < r.left + r.width / 3 ? i - 1 : i + 1);
+  });
+  document.getElementById('prev').onclick = () => show(i - 1);
+  document.getElementById('next').onclick = () => show(i + 1);
+  document.getElementById('full').onclick = () => {
+    (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch?.(() => {});
+  };
+  fit();
+  show(fromHash());
+})();
+
+const $ = id => document.getElementById(id);
+const slideOn = el => el.closest('.slide').classList.contains('on');
+const animate = (el, frame) => {
+  let last = performance.now();
+  const loop = () => {
+    const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (slideOn(el) && !document.hidden) frame(dt);
+    requestAnimationFrame(loop);
+  };
+  loop();
+};
+
+// Shared Cadott Hornet helper renderer
+function drawHornet(ctx, cx, cy, u, face, mood, t, tint) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(face < 0 ? -u : u, u);
+  const flap = Math.sin(t * (mood === 'sweat' ? 28 : 18)) * 0.28;
+  ctx.fillStyle = 'rgba(245,242,232,.85)';
+  ctx.save(); ctx.translate(-6, -12); ctx.rotate(-0.4 + flap);
+  ctx.beginPath(); ctx.ellipse(0, -5, 14, 7, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.translate(6, -12); ctx.rotate(0.3 - flap);
+  ctx.beginPath(); ctx.ellipse(0, -5, 12, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  ctx.fillStyle = tint || '#ffd21f';
+  ctx.beginPath(); ctx.moveTo(-22, -5); ctx.lineTo(-34, 0); ctx.lineTo(-22, 5); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(-22, -11, 36, 22, 9); ctx.fill();
+  ctx.fillStyle = '#07090b';
+  [-14, -5, 4].forEach(x => ctx.fillRect(x, -11, 5, 22));
+  ctx.fillStyle = '#f5a800';
+  ctx.beginPath(); ctx.roundRect(12, -10, 15, 20, 6); ctx.fill();
+  if (mood === 'dizzy') {
+    ctx.strokeStyle = '#07090b'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(18, -6); ctx.lineTo(24, 0); ctx.moveTo(24, -6); ctx.lineTo(18, 0); ctx.stroke();
+  } else if (mood === 'sweat') {
+    ctx.fillStyle = '#f5f2e8'; ctx.beginPath(); ctx.arc(21, -3, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#07090b'; ctx.beginPath(); ctx.arc(22, -3, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#07090b'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(16, -8); ctx.lineTo(25, -6); ctx.stroke();
+  } else {
+    ctx.fillStyle = '#07090b'; ctx.fillRect(19, -5, 4, 4);
+    ctx.strokeStyle = '#07090b'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.arc(21, 1, 4, 0.2, Math.PI - 0.3); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// =============================================================
+// SLIDE 4: VENDING MACHINE MODE vs. PERSONAL COACH MODE
+// =============================================================
+(() => {
+  const cv = $('coach-canvas'), ctx = cv.getContext('2d');
+  const W = 1380, H = 430;
+  let mode = 'vending'; // 'vending' | 'coach'
+  let t = 0, turn = 0, animT = 0, active = false, shake = 0;
+  let displayXP = 0, targetXP = 0;
+  let sparks = [];
+
+  const COACH_ROUNDS = [
+    {
+      title: 'TURN 1 · MAP MY PROJECT',
+      opts: ['player.gd', 'enemy.gd', 'hud.gd'],
+      note: 'You see how signals connect player → HUD!',
+      skill: 'Learned: File Map + Signals'
+    },
+    {
+      title: 'TURN 2 · DESIGN COACH (3 OPTIONS)',
+      opts: ['A: Dash Attack', 'B: Shield Parry', 'C: Boss Phase 2'],
+      note: 'You pick Option C and make the boss 2× more fun!',
+      skill: 'Learned: Game Feel & Pacing'
+    },
+    {
+      title: 'TURN 3 · TEACH ME ONE THING',
+      opts: ['clamp()', 'Timers', 'State Machine'],
+      note: '30-sec lesson: clamp() keeps HP between 0 and 100!',
+      skill: 'GAME DIRECTOR LVL 3 UNLOCKED!'
+    }
+  ];
+
+  function spawn(x, y, text, color) {
+    sparks.push({ x, y, vx: (Math.random() - .5) * 160, vy: -70 - Math.random() * 95, text, color, life: 1.35, max: 1.35 });
+  }
+
+  function reset() {
+    turn = 0;
+    animT = 0;
+    active = false;
+    shake = 0;
+    displayXP = 0;
+    targetXP = 0;
+    sparks = [];
+  }
+
+  function setMode(m) {
+    mode = m;
+    $('vm-mode-vending').setAttribute('aria-pressed', String(m === 'vending'));
+    $('vm-mode-coach').setAttribute('aria-pressed', String(m === 'coach'));
+    reset();
+  }
+
+  function runTurn() {
+    active = true;
+    animT = 0;
+    if (mode === 'vending') {
+      turn = Math.min(3, turn + 1);
+      shake = 0.9;
+      targetXP = 0;
+      const msgs = ['ACCEPT ALL!', '??? BLACK BOX', 'NO IDEA!', 'MYSTERY CODE', '0% LEARNED'];
+      for (let k = 0; k < 7; k++) {
+        spawn(340, 220, msgs[(turn + k) % msgs.length], k % 2 ? '#ff7a6b' : '#ffd21f');
+      }
+    } else {
+      turn = Math.min(3, turn + 1);
+      targetXP = turn === 1 ? 34 : turn === 2 ? 68 : 100;
+      const msgs = ['+35 XP!', 'AHA!', 'MAP UNLOCKED!', 'LEVEL UP!', 'GAME DIRECTOR!'];
+      for (let k = 0; k < 7; k++) {
+        spawn(1090, 210, msgs[(turn + k) % msgs.length], k % 2 ? '#5fd38d' : '#ffd21f');
+      }
+    }
+  }
+
+  function drawMeter(x, y, w, h, pct, accent, title, sub, lvl) {
+    ctx.fillStyle = '#12161a';
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, 10); ctx.fill(); ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = accent;
+    ctx.font = '700 20px "JetBrains Mono", monospace';
+    ctx.fillText(title, x + w / 2, y + 36);
+
+    ctx.fillStyle = '#f5f2e8';
+    ctx.font = '400 48px "Graduate", Georgia, serif';
+    ctx.fillText(lvl, x + w / 2, y + 100);
+
+    // Bar
+    const bx = x + 32, by = y + 126, bw = w - 64, bh = 32;
+    ctx.fillStyle = '#07090b'; ctx.fillRect(bx, by, bw, bh);
+    ctx.fillStyle = accent; ctx.fillRect(bx, by, bw * Math.max(0, Math.min(1, pct / 100)), bh);
+    ctx.strokeStyle = '#2a3037'; ctx.lineWidth = 2; ctx.strokeRect(bx, by, bw, bh);
+
+    ctx.fillStyle = pct > 55 ? '#07090b' : '#f5f2e8';
+    ctx.font = '700 18px "JetBrains Mono", monospace';
+    ctx.fillText(`${Math.round(pct)}%`, bx + bw / 2, by + 22);
+
+    ctx.fillStyle = '#a8b0b8';
+    ctx.font = '600 16px "JetBrains Mono", monospace';
+    ctx.fillText(sub, x + w / 2, y + 196);
+  }
+
+  function frame(dt) {
+    t += dt;
+    if (active) animT += dt;
+    shake = Math.max(0, shake - dt * 5);
+    displayXP += (targetXP - displayXP) * Math.min(1, dt * 6);
+
+    ctx.save();
+    if (shake > 0) ctx.translate((Math.random() - .5) * 14 * shake, (Math.random() - .5) * 14 * shake);
+    ctx.fillStyle = '#07090b';
+    ctx.fillRect(0, 0, W, H);
+
+    // Top banner
+    ctx.textAlign = 'center';
+    ctx.font = '700 24px "JetBrains Mono", monospace';
+    if (mode === 'vending') {
+      ctx.fillStyle = turn > 0 ? '#ff7a6b' : '#ffd21f';
+      ctx.fillText(
+        turn === 0
+          ? 'VENDING MACHINE MODE: Press button → get mystery black box'
+          : `TURN ${turn}: Mystery code dropped! Brain meter still stuck at 0%!`,
+        W / 2, 42
+      );
+    } else {
+      ctx.fillStyle = turn >= 3 ? '#5fd38d' : '#6bd6ff';
+      ctx.fillText(
+        turn === 0
+          ? 'COACH MODE: Hornet explains the map, gives 3 fun choices & levels you up!'
+          : COACH_ROUNDS[turn - 1].title + ' — ' + COACH_ROUNDS[turn - 1].note,
+        W / 2, 42
+      );
+    }
+
+    if (mode === 'vending') {
+      // Vending machine cabinet on left
+      const vx = 90, vy = 84, vw = 320, vh = 300;
+      ctx.fillStyle = '#12161a'; ctx.strokeStyle = '#ff7a6b'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.roundRect(vx, vy, vw, vh, 12); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = '#ff7a6b'; ctx.font = '700 20px "JetBrains Mono", monospace';
+      ctx.fillText('AI VENDING MACHINE', vx + vw / 2, vy + 36);
+
+      // Display window with mystery boxes
+      ctx.fillStyle = '#07090b'; ctx.strokeStyle = '#2a3037'; ctx.lineWidth = 2;
+      ctx.fillRect(vx + 24, vy + 54, vw - 48, 120); ctx.strokeRect(vx + 24, vy + 54, vw - 48, 120);
+      for (let b = 0; b < 3; b++) {
+        ctx.fillStyle = '#1d232a'; ctx.strokeStyle = '#ff7a6b'; ctx.lineWidth = 1.5;
+        ctx.fillRect(vx + 40 + b * 84, vy + 76, 68, 74); ctx.strokeRect(vx + 40 + b * 84, vy + 76, 68, 74);
+        ctx.fillStyle = '#ff7a6b'; ctx.font = '700 26px "JetBrains Mono", monospace';
+        ctx.fillText('???', vx + 74 + b * 84, vy + 122);
+      }
+
+      // Big red button
+      const pulse = active && animT < 0.35 ? 3 : 0;
+      ctx.fillStyle = '#ff7a6b';
+      ctx.beginPath(); ctx.roundRect(vx + 48, vy + 194 + pulse, vw - 96, 44, 8); ctx.fill();
+      ctx.fillStyle = '#07090b'; ctx.font = '700 18px "JetBrains Mono", monospace';
+      ctx.fillText('[ ACCEPT ALL ]', vx + vw / 2, vy + 222 + pulse);
+
+      // Dispenser chute
+      ctx.fillStyle = '#07090b'; ctx.strokeStyle = '#2a3037';
+      ctx.fillRect(vx + 48, vy + 254, vw - 96, 30); ctx.strokeRect(vx + 48, vy + 254, vw - 96, 30);
+
+      // Dropped mystery crate in middle
+      const dropY = turn > 0 ? Math.min(246, 140 + animT * 420) : 246;
+      if (turn > 0) {
+        ctx.fillStyle = '#181c22'; ctx.strokeStyle = '#ff7a6b'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.roundRect(500, dropY - 46, 260, 124, 10); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ff7a6b'; ctx.font = '700 22px "JetBrains Mono", monospace';
+        ctx.fillText('BLACK BOX #' + turn, 630, dropY - 8);
+        ctx.fillStyle = '#a8b0b8'; ctx.font = '600 16px "JetBrains Mono", monospace';
+        ctx.fillText('400 lines of mystery code', 630, dropY + 24);
+        ctx.fillStyle = '#ffd21f';
+        ctx.fillText('"Wait... how does it work?"', 630, dropY + 54);
+      } else {
+        ctx.fillStyle = '#2a3037'; ctx.font = '600 18px "JetBrains Mono", monospace';
+        ctx.fillText('Click "Run Turn!" to press Accept All →', 630, 236);
+      }
+
+      // Dizzy Hornet next to mystery crate
+      drawHornet(ctx, 630, 145 + Math.sin(t * 7) * 5, 1.35, -1, turn > 0 ? 'dizzy' : 'sweat', t, '#ff7a6b');
+
+      // Right: Brain Meter stuck at 0%
+      drawMeter(
+        860, 108, 440, 232, 0, '#ff7a6b',
+        'BRAIN / DIRECTOR XP',
+        turn === 0 ? 'Waiting for turn...' : `Still 0% after ${turn} turns!`,
+        'LVL 0'
+      );
+    } else {
+      // Coach Mode: Hornet Coach + Map & 3 Fun Options
+      const round = turn > 0 ? COACH_ROUNDS[turn - 1] : null;
+      ctx.fillStyle = '#12161a'; ctx.strokeStyle = '#5fd38d'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.roundRect(80, 92, 720, 286, 12); ctx.fill(); ctx.stroke();
+
+      // Hornet Coach hovering left
+      drawHornet(ctx, 175, 215 + Math.sin(t * 6) * 8, 1.55, 1, 'happy', t, '#ffd21f');
+      ctx.fillStyle = '#ffd21f'; ctx.font = '700 17px "JetBrains Mono", monospace';
+      ctx.fillText('HORNET COACH', 175, 290);
+      ctx.fillStyle = '#5fd38d'; ctx.font = '600 15px "JetBrains Mono", monospace';
+      ctx.fillText('24/7 Tutor', 175, 314);
+
+      // Coach Whiteboard with 3 cards
+      ctx.fillStyle = '#07090b'; ctx.strokeStyle = '#2a3037'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(275, 114, 500, 240, 8); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = '#6bd6ff'; ctx.font = '700 19px "JetBrains Mono", monospace';
+      ctx.fillText(round ? round.title : 'COACH WHITEBOARD · READY', 525, 148);
+
+      const cards = round ? round.opts : ['1. Explain It', '2. Map Files', '3. 3 Fun Ideas'];
+      const colors = ['#6bd6ff', '#ffd21f', '#5fd38d'];
+      cards.forEach((label, idx) => {
+        const cx = 296 + idx * 156, cy = 172, cw = 144, ch = 96;
+        const pop = active && animT < 0.4 ? Math.sin(animT * Math.PI * 2.5) * 6 : 0;
+        ctx.fillStyle = '#12161a'; ctx.strokeStyle = colors[idx]; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.roundRect(cx, cy - pop, cw, ch, 8); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = colors[idx]; ctx.font = '700 15px "JetBrains Mono", monospace';
+        ctx.fillText(label, cx + cw / 2, cy + 54 - pop);
+      });
+
+      ctx.fillStyle = round ? '#5fd38d' : '#a8b0b8';
+      ctx.font = '700 17px "JetBrains Mono", monospace';
+      ctx.fillText(round ? '✓ ' + round.skill : 'Click "Run Turn!" to learn while you build!', 525, 318);
+
+      // Right: Game Director XP Meter leveling up!
+      const lvl = turn === 0 ? 'LVL 1' : turn === 1 ? 'LVL 1+' : turn === 2 ? 'LVL 2' : 'LVL 3 ★';
+      drawMeter(
+        860, 108, 440, 232, displayXP, '#5fd38d',
+        'GAME DIRECTOR XP',
+        turn >= 3 ? 'Real Builder! You own your game!' : `Turns coached: ${turn} / 3`,
+        lvl
+      );
+    }
+
+    // Sparks
+    sparks = sparks.filter(s => s.life > 0);
+    for (const s of sparks) {
+      s.life -= dt;
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.vy += 190 * dt;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, s.life / s.max);
+      ctx.fillStyle = s.color;
+      ctx.font = '700 19px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(s.text, s.x, s.y);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  $('vm-mode-vending').onclick = () => setMode('vending');
+  $('vm-mode-coach').onclick = () => setMode('coach');
+  $('vm-run').onclick = runTurn;
+  $('vm-reset').onclick = reset;
+
+  frame(0);
+  animate(cv, frame);
+})();
+
+// =============================================================
+// SLIDE 6: INTERACTIVE COACH PROMPT DECK
+// =============================================================
+(() => {
+  const PROMPTS = {
+    explain: {
+      you: `"Explain what you just changed like I'm in 7th grade — no jargon!"`,
+      badge: 'PLAIN ENGLISH · 10 SEC',
+      html: `
+        <p><strong>Here's what I just added to your enemy slime in <code>enemy.gd</code>:</strong></p>
+        <ul>
+          <li><strong>1. Patrol back &amp; forth:</strong> The slime walks left until it hits a wall, then flips around — just like a Goomba.</li>
+          <li><strong>2. Spot the player:</strong> If you get within <code>180 pixels</code>, it switches to <strong>Chase Mode</strong> and speeds up!</li>
+          <li><strong>3. Safe knockback:</strong> When it bumps you, you bounce back and get 1 second of blinking invincibility so you don't lose all your hearts at once.</li>
+        </ul>
+        <p class="small gold">Coach tip: Try changing <code>chase_speed = 160</code> at line 4 to make it scarier!</p>
+      `
+    },
+    map: {
+      you: `"Draw me a simple map of how my game's files talk to each other."`,
+      badge: 'PROJECT MAP · BIG PICTURE',
+      html: `
+        <p><strong>Here is how your Godot scenes &amp; scripts talk to each other:</strong></p>
+        <pre>main.tscn (the boss level)
+ ├── player.gd   ──[signal: coin_collected]──▶ hud.gd (updates score!)
+ ├── enemy.gd    ──[touches hitbox]──────────▶ player.gd (takes 1 HP)
+ └── level_1.tscn (tilemap, coins, spikes &amp; goal flag)</pre>
+        <p class="small good">Now if your score ever stops updating, you know to check the wire between <code>player.gd</code> and <code>hud.gd</code>!</p>
+      `
+    },
+    design: {
+      you: `"Critique my game's fun factor and suggest 3 ways to make it more exciting."`,
+      badge: 'GAME DESIGN COACH · 3 IDEAS',
+      html: `
+        <p><strong>Your core jumping feels solid! Here are 3 upgrades to make players say "one more try!":</strong></p>
+        <ul>
+          <li><strong>1. Juice the jump:</strong> Add a tiny dust puff + squash-and-stretch when you land so movement feels snappy.</li>
+          <li><strong>2. Risk-reward coins:</strong> Put a glowing <code>5× Mega Coin</code> over the lava pit so brave players get rewarded.</li>
+          <li><strong>3. Boss tell:</strong> Make the boss flash yellow for 0.4s before dashing so players can learn its pattern and dodge!</li>
+        </ul>
+        <p class="small cyan">Which one sounds most fun? Pick 1 and we'll build it together!</p>
+      `
+    },
+    teach: {
+      you: `"Pick 1 cool programming idea from what we just built and teach it to me in 30 seconds."`,
+      badge: '30-SECOND MICRO-LESSON',
+      html: `
+        <p><strong>Today's 30-second idea: <code>clamp(value, min, max)</code></strong></p>
+        <pre>hp = clamp(hp - damage, 0, 100)</pre>
+        <ul>
+          <li><strong>What it does:</strong> It's like bowling bumpers for numbers! Your health can never drop below <code>0</code> or heal past <code>100</code>.</li>
+          <li><strong>Why pros love it:</strong> One clean line replaces 4 messy <code>if</code> statements — and works for speed, volume, and timers too!</li>
+        </ul>
+        <p class="small purple">Quick check: What would <code>clamp(125, 0, 100)</code> give you? (Answer: <strong>100</strong>!)</p>
+      `
+    }
+  };
+
+  const seen = new Set(['explain']);
+  const btns = [...document.querySelectorAll('#deck-btns .deck-btn')];
+
+  function select(key) {
+    const data = PROMPTS[key];
+    if (!data) return;
+    seen.add(key);
+    btns.forEach(b => {
+      const active = b.dataset.prompt === key;
+      b.setAttribute('aria-pressed', String(active));
+      const wasSeen = seen.has(b.dataset.prompt);
+      b.classList.toggle('seen', wasSeen);
+      b.querySelector('.db-tag').textContent = active ? 'OPEN' : (wasSeen ? 'SEEN ✓' : 'TRY IT');
+    });
+    $('coach-you').innerHTML = `<strong>YOU:</strong>${data.you}`;
+    $('coach-reply').innerHTML = `
+      <div class="reply-head"><span>ANTIGRAVITY COACH</span><span>${data.badge}</span></div>
+      ${data.html}
+    `;
+    $('coach-progress').textContent = `Prompts explored: ${seen.size} / 4`;
+    $('coach-xp').textContent = seen.size === 4
+      ? '★ +100 XP · ALL 4 COACH PROMPTS MASTERED!'
+      : `+${seen.size * 25} Game Director XP`;
+  }
+
+  btns.forEach(b => b.onclick = () => select(b.dataset.prompt));
+  select('explain');
+})();
+
+document.querySelectorAll('.quiz .btn').forEach(b => b.onclick = () => b.classList.add(b.dataset.ok === '1' ? 'right' : 'wrong'));
+</script>
+</html>

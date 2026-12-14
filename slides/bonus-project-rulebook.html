@@ -1,0 +1,974 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bonus: Give Your AI a Rulebook (GAME.md &amp; AGENTS.md)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Graduate&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root {
+  --ink: #07090b;
+  --panel: #12161a;
+  --line: #2a3037;
+  --gold: #ffd21f;
+  --paper: #f5f2e8;
+  --muted: #a8b0b8;
+  --good: #5fd38d;
+  --bad: #ff7a6b;
+  --cyan: #6bd6ff;
+  --purple: #c59bff;
+  --trace: rgba(255, 210, 31, .14);
+  --display: "Graduate", "Rockwell Extra Bold", Georgia, serif;
+  --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--ink); color: var(--paper); font-family: var(--body); overflow: hidden; }
+.viewport { position: fixed; inset: 0; display: grid; place-items: center; padding-inline: 16px; }
+.stage { width: 1600px; height: 900px; position: absolute; top: 50%; left: 50%; transform-origin: center; flex: none; }
+.slide {
+  position: absolute; inset: 0; padding: 54px 96px 64px; display: flex; flex-direction: column; gap: 22px;
+  background:
+    linear-gradient(90deg, var(--trace) 1px, transparent 1px) 0 0 / 80px 80px,
+    linear-gradient(var(--trace) 1px, transparent 1px) 0 0 / 80px 80px,
+    var(--ink);
+  border: 1px solid var(--line);
+  opacity: 0; visibility: hidden; transition: opacity .35s ease;
+}
+.slide.on { opacity: 1; visibility: visible; }
+.slide::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 18px;
+  background: repeating-linear-gradient(-45deg, var(--gold) 0 28px, var(--ink) 28px 56px); }
+.eyebrow { font-family: var(--mono); font-size: 23px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+h1, h2 { font-family: var(--display); font-weight: 400; margin: 0; text-wrap: balance; line-height: 1.04; text-transform: uppercase; }
+h1 { font-size: 82px; }
+h2 { font-size: 60px; }
+h1 em, h2 em { font-style: normal; color: var(--gold); }
+p, li { font-size: 29px; line-height: 1.36; margin: 0; }
+.lede { font-size: 33px; color: var(--muted); max-width: 38ch; }
+.muted { color: var(--muted); }
+.gold { color: var(--gold); }
+.good { color: var(--good); }
+.bad { color: var(--bad); }
+.cyan { color: var(--cyan); }
+.small { font-size: 23px; }
+.big-q { font-family: var(--display); font-size: 72px; line-height: 1.08; text-transform: uppercase; text-wrap: balance; margin: auto 0; max-width: 24ch; }
+.big-q em { font-style: normal; color: var(--gold); }
+.plan { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 2px; }
+.plan span { font-family: var(--mono); font-size: 19px; background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--gold); padding: 7px 12px; color: var(--paper); }
+.plan strong { color: var(--gold); margin-right: 6px; }
+.cue { font-family: var(--mono); font-size: 19px; line-height: 1.3; background: rgba(255,210,31,.09); border: 1px solid rgba(255,210,31,.45); border-left: 5px solid var(--gold); padding: 8px 14px; color: var(--paper); }
+.cue strong { color: var(--gold); text-transform: uppercase; margin-right: 6px; }
+.callout { font-size: 28px; border-left: 8px solid var(--gold); padding-left: 22px; }
+.callout em { font-style: normal; color: var(--gold); }
+.title { flex-direction: row; align-items: center; gap: 48px; }
+.title .words { display: flex; flex-direction: column; gap: 20px; flex: 1; min-width: 0; }
+.title img { width: 400px; height: 400px; object-fit: cover; border-radius: 50%; border: 6px solid var(--gold); box-shadow: 0 0 80px rgba(255,210,31,.25); flex: none; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; flex: 1; min-height: 0; }
+.cols.quad { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 20px; }
+.panel { background: var(--panel); border: 1px solid var(--line); padding: 24px 28px; display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; }
+.cols.quad .panel { padding: 18px 24px; gap: 10px; }
+.cols.quad .panel h3 { font-size: 30px; }
+.cols.quad .panel p, .cols.quad .panel li { font-size: 23px; line-height: 1.3; }
+.panel.top { border-top: 8px solid var(--gold); }
+.panel.top-good { border-top: 8px solid var(--good); }
+.panel.top-bad { border-top: 8px solid var(--bad); }
+.panel.top-cyan { border-top: 8px solid var(--cyan); }
+.panel h3 { font-family: var(--display); font-weight: 400; font-size: 34px; margin: 0; text-transform: uppercase; color: var(--gold); }
+.panel.top-good h3 { color: var(--good); }
+.panel.top-bad h3 { color: var(--bad); }
+.panel.top-cyan h3 { color: var(--cyan); }
+.panel p, .panel li { font-size: 26px; }
+ul.tight { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 11px; }
+ul.tight li::marker { color: var(--gold); }
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; counter-reset: s; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 68px 1fr; align-items: baseline; font-size: 30px; line-height: 1.26; }
+.steps li::before { content: counter(s); font-family: var(--display); font-size: 48px; color: var(--gold); }
+.steps code, code { font-family: var(--mono); color: var(--gold); font-size: .88em; }
+.steps small { display: block; font-size: 23px; color: var(--muted); margin-top: 4px; }
+
+.btn { font: 600 21px var(--mono); background: var(--panel); color: var(--paper); border: 2px solid var(--line); padding: 10px 16px; cursor: pointer; }
+.btn:hover { border-color: var(--gold); color: var(--gold); }
+.btn.primary { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+.btn.primary:hover { color: var(--ink); filter: brightness(1.08); }
+.btn.good-btn { background: var(--good); color: var(--ink); border-color: var(--good); }
+.btn.good-btn:hover { color: var(--ink); filter: brightness(1.08); }
+.btn.bad-btn { background: rgba(255,122,107,.16); color: var(--bad); border-color: var(--bad); }
+.btn.bad-btn:hover { background: var(--bad); color: var(--ink); }
+.btn[aria-pressed=true] { background: rgba(255,210,31,.18); border-color: var(--gold); color: var(--gold); }
+.btn.good-btn[aria-pressed=true] { background: var(--good); color: var(--ink); border-color: var(--good); }
+.btn.bad-btn[aria-pressed=true] { background: var(--bad); color: var(--ink); border-color: var(--bad); }
+.btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+
+.quiz { display: flex; flex-direction: column; gap: 22px; }
+.quiz .q { font-size: 30px; font-weight: 700; }
+.quiz .opts { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+.quiz .btn { font-size: 21px; padding: 10px 16px; }
+.quiz .btn.right { background: var(--good); border-color: var(--good); color: var(--ink); }
+.quiz .btn.wrong { background: transparent; border-color: var(--bad); color: var(--bad); text-decoration: line-through; }
+
+.stat-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.stat-box { background: var(--panel); border: 1px solid var(--line); border-left: 6px solid var(--gold); padding: 14px 20px; }
+.stat-box .num { font-family: var(--display); font-size: 42px; color: var(--gold); line-height: 1; }
+.stat-box .lbl { font-family: var(--mono); font-size: 19px; color: var(--muted); margin-top: 4px; }
+
+.cmd { background: var(--ink); border: 1px solid var(--line); border-left: 4px solid var(--gold); padding: 12px 16px; font-family: var(--mono); font-size: 21px; color: var(--paper); overflow-x: auto; }
+
+/* Rulebook Builder (Slide 6) */
+.code-box { background: var(--ink); border: 1px solid var(--line); padding: 12px 14px; font-family: var(--mono); font-size: 17px; line-height: 1.48; flex: 1; overflow: hidden; }
+.md-block { padding: 5px 8px; margin-bottom: 6px; border-left: 3px solid var(--line); transition: all .22s ease; }
+.md-block.off { opacity: .28; border-left-color: var(--line); }
+.md-block.on { opacity: 1; background: rgba(255, 210, 31, .09); border-left-color: var(--gold); }
+.md-h { color: var(--gold); font-weight: 700; }
+.md-t { color: var(--paper); }
+
+.ai-cards { display: flex; flex-direction: column; gap: 10px; flex: 1; justify-content: center; }
+.ai-card { background: var(--ink); border: 1px solid var(--line); border-left: 5px solid var(--bad); padding: 10px 14px; transition: all .25s ease; }
+.ai-card.ok { border-left-color: var(--good); background: rgba(95, 211, 141, .08); }
+.ai-card .tag { font-family: var(--mono); font-size: 15px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.ai-card .out { font-family: var(--mono); font-size: 19px; margin-top: 3px; color: var(--bad); }
+.ai-card.ok .out { color: var(--good); }
+.badge-pill { display: inline-block; font-family: var(--mono); font-size: 16px; padding: 3px 10px; border: 1px solid var(--line); background: var(--ink); color: var(--muted); }
+.badge-pill.ok { border-color: var(--good); color: var(--good); background: rgba(95,211,141,.1); }
+.badge-pill.bad { border-color: var(--bad); color: var(--bad); background: rgba(255,122,107,.1); }
+
+/* Animated canvases */
+canvas.anim { background: var(--ink); border: 2px solid var(--line); width: 100%; height: auto; display: block; }
+.anim-panel { background: var(--panel); border: 1px solid var(--line); border-top: 8px solid var(--gold); padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+
+.slide:has(.cue) { padding: 42px 84px 48px; gap: 14px; }
+.slide:has(.cue) h2 { font-size: 52px; }
+.slide:has(.cue) .panel { padding: 16px 20px; gap: 10px; }
+
+.notes { display: none; }
+.notes-panel { position: fixed; left: 0; right: 0; bottom: 0; max-height: 46vh; overflow: auto; background: #f5f2e8; color: #07090b; border-top: 6px solid var(--gold); padding: 14px 24px 64px 24px; z-index: 4; display: none; font: 19px/1.45 var(--body); }
+body.show-notes .notes-panel { display: block; }
+.notes-panel h4 { margin: 0 0 6px; font: 600 15px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.notes-panel ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; }
+.notes-panel li { font-size: 19px; line-height: 1.45; }
+.notes-panel code { color: #07090b; background: #e4dcc0; padding: 1px 6px; font-size: 17px; }
+
+.nav { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 8px; align-items: center; z-index: 5; }
+.nav button { font: 600 15px var(--mono); background: var(--panel); color: var(--paper); border: 1px solid var(--line); padding: 8px 12px; cursor: pointer; }
+.nav button:hover { border-color: var(--gold); color: var(--gold); }
+.count { font: 15px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; padding-inline: 6px; }
+@media (prefers-reduced-motion: reduce) { .slide { transition: none; } }
+</style>
+<div class="viewport"><main class="stage" id="stage">
+
+<!-- SLIDE 1: TITLE -->
+<section class="slide title on" aria-label="Bonus lesson title">
+<aside class="notes" data-time="1 min"><ul>
+  <li><strong>Say out loud:</strong> "We learned how fresh chats and worktrees make us way faster — today we fix the one big catch: curing AI's goldfish memory with a 1-page project rulebook!"</li>
+  <li><strong>Click / Do:</strong> Leave the title slide up while students settle in, then press Right Arrow to open the warm-up question.</li>
+  <li><strong>Takeaway:</strong> Putting your game's rules in <code>GAME.md</code> and <code>AGENTS.md</code> gives every new AI chat instant, reliable memory.</li>
+</ul></aside>
+<div class="words">
+  <div class="eyebrow">Bonus Lesson · Cure AI Goldfish Memory</div>
+  <h1>Give your AI a <em>rulebook</em>: living memory</h1>
+  <p class="lede">Stop re-explaining your controls, art style, and folders in every new chat. Write one living rulebook (<code>GAME.md</code> &amp; <code>AGENTS.md</code>) that every chat reads first.</p>
+  <div class="plan">
+    <span><strong>Trap:</strong> AI goldfish memory</span>
+    <span><strong>Demos:</strong> Chaos vs. Rulebook</span>
+    <span><strong>Habit:</strong> Living 1-page guide</span>
+  </div>
+</div>
+<img alt="Cadott hornet mascot on a circuit board" src="/assets/hornet.jpg">
+</section>
+
+<!-- SLIDE 2: WARM-UP -->
+<section class="slide" aria-label="Warm-up">
+<aside class="notes" data-time="2 min"><ul>
+  <li><strong>Say out loud:</strong> "Hands up — who has ever started a fresh chat to add one cool feature, and the AI suddenly swapped your pixel art for neon circles or changed your jump button?"</li>
+  <li><strong>Click / Do:</strong> Pause 10 seconds for hands and laughs, then advance to Slide 3 to explain why it happens.</li>
+  <li><strong>Takeaway:</strong> That weird drift isn't because the AI is broken — it's because a fresh chat doesn't remember yesterday's decisions.</li>
+</ul></aside>
+<div class="eyebrow">Warm-up · sound familiar?</div>
+<p class="big-q">Ever start a fresh chat and your AI turns your <em>pixel-art game</em> into <em>neon circles</em>?</p>
+<p class="lede">Fresh chats and parallel worktrees are superpowers — until every new chat forgets the rules of your game.</p>
+</section>
+
+<!-- SLIDE 3: THE VIBE-CODER TRAP -->
+<section class="slide" aria-label="The vibe-coder trap: AI goldfish memory">
+<aside class="notes" data-time="3 min"><ul>
+  <li><strong>Say out loud:</strong> "We already know fresh chats and worktrees keep AI fast and clean. The catch? Every new chat has goldfish memory — it wakes up with zero idea what controls, art style, or folders you picked five minutes ago!"</li>
+  <li><strong>Click / Do:</strong> Point to the red panel on the right and read the three mismatched chats out loud, then click to Slide 4 for the live animation.</li>
+  <li><strong>Takeaway:</strong> Without a shared rulebook, every fresh chat guesses differently and turns your game into a chaotic mashup.</li>
+</ul></aside>
+<div class="eyebrow">The vibe-coder trap · goldfish memory</div>
+<h2 style="font-size:56px">Fresh chats have <em>zero memory</em> of yesterday</h2>
+<div class="cols">
+  <div class="panel top">
+    <h3>Why fresh chats are awesome</h3>
+    <ul class="tight">
+      <li>Clean context = smarter, faster AI answers (no old clutter!).</li>
+      <li>Parallel worktrees let 2–3 chats build features at the same time.</li>
+      <li><strong>You SHOULD start fresh chats often</strong> — don't stay in one giant chat forever.</li>
+    </ul>
+  </div>
+  <div class="panel top-bad">
+    <h3>What breaks without a rulebook</h3>
+    <ul class="tight">
+      <li><strong>Chat 1</strong> builds WASD controls + pixel art in <code>/scripts</code>.</li>
+      <li><strong>Chat 2</strong> guesses Arrow Keys + neon circles in <code>/src</code>.</li>
+      <li><strong>Chat 3</strong> drops Godot 3 code right in your root folder!</li>
+    </ul>
+  </div>
+</div>
+<p class="callout">Without a rulebook, every new chat is a <em>brand-new teammate who never read the game plan</em>.</p>
+</section>
+
+<!-- SLIDE 4: INTERACTIVE DEMO #1 — GOLDFISH CHAT VS RULEBOOK CHAT -->
+<section class="slide" aria-label="Goldfish chat vs rulebook chat demo">
+<aside class="notes" data-time="4 min"><ul>
+  <li><strong>Say out loud:</strong> "Let's watch 3 fresh Hornet chats build our Player, Enemy, and Boss UI. First, with NO rulebook — watch them guess totally different styles and folders! Now let's drop in a golden Rulebook and watch what changes."</li>
+  <li><strong>Click / Do:</strong> Click <strong>Run 3 Fresh Chats!</strong> in <em>No Rulebook</em> mode first; let the Frankenstein mashup finish. Then click <strong>Mode: With GAME.md / AGENTS.md</strong> and click <strong>Run 3 Fresh Chats!</strong> again.</li>
+  <li><strong>Takeaway:</strong> When every new Hornet reads the golden Rulebook first, all 3 chats build matching art, controls, and folders on try #1.</li>
+</ul></aside>
+<div class="eyebrow">Live demo · watch 3 fresh chats build your game</div>
+<h2>Goldfish chat vs. <em>rulebook chat</em></h2>
+<div class="cue"><strong>Try both modes:</strong> Click <strong>Run 3 Fresh Chats!</strong> in <em>No Rulebook</em> mode first — then flip to <em>With GAME.md / AGENTS.md</em> and run again!</div>
+<div class="anim-panel live">
+  <canvas class="anim" id="rb-canvas" width="1380" height="430" aria-label="Animated comparison of three fresh AI chats guessing randomly without a rulebook versus building matching features after reading GAME.md and AGENTS.md"></canvas>
+  <div class="row">
+    <button class="btn bad-btn" id="rb-mode-none" aria-pressed="true">Mode: No Rulebook (Goldfish)</button>
+    <button class="btn good-btn" id="rb-mode-book" aria-pressed="false">Mode: With GAME.md / AGENTS.md</button>
+    <button class="btn primary" id="rb-go">Run 3 Fresh Chats!</button>
+    <button class="btn" id="rb-reset" style="margin-left:auto">Reset</button>
+  </div>
+</div>
+</section>
+
+<!-- SLIDE 5: WHAT GOES IN A GREAT 1-PAGE RULEBOOK -->
+<section class="slide" aria-label="What goes in a 1-page rulebook">
+<aside class="notes" data-time="3 min"><ul>
+  <li><strong>Say out loud:</strong> "You don't need a textbook — a great rulebook fits on ONE page and covers just four things: your game's vibe, your controls, your folder map, and your 'never break' laws."</li>
+  <li><strong>Click / Do:</strong> Walk clockwise through the 4 cards, highlighting that <code>GAME.md</code> holds the game design while <code>AGENTS.md</code> holds the coding rules for your AI.</li>
+  <li><strong>Takeaway:</strong> Four short sections are all it takes to keep every fresh chat and worktree locked onto the same game.</li>
+</ul></aside>
+<div class="eyebrow">The 4 ingredients · keep it to 1 page</div>
+<h2 style="font-size:54px">What goes in <em>GAME.md</em> &amp; <em>AGENTS.md</em>?</h2>
+<div class="cols quad">
+  <div class="panel top">
+    <h3>1. Game &amp; Art Vibe</h3>
+    <ul class="tight">
+      <li>What your game is in 2 sentences.</li>
+      <li>Art style &amp; colors: <code>"16×16 retro pixel art, dark dungeon — NO neon circles."</code></li>
+    </ul>
+  </div>
+  <div class="panel top-cyan">
+    <h3>2. Controls &amp; Core Rules</h3>
+    <ul class="tight">
+      <li>Exact keys: <code>WASD</code> move, <code>Space</code> jump, <code>E</code> interact.</li>
+      <li>Core mechanics: 3 hearts max, coin counter, pause on <code>Esc</code>.</li>
+    </ul>
+  </div>
+  <div class="panel top-good">
+    <h3>3. Folder Map</h3>
+    <ul class="tight">
+      <li>Tell the AI where every file belongs.</li>
+      <li><code>/scripts</code> for <code>.gd</code> code · <code>/scenes</code> for <code>.tscn</code> · <code>/assets</code> for art &amp; SFX.</li>
+    </ul>
+  </div>
+  <div class="panel top-bad">
+    <h3>4. "Never Break" Laws</h3>
+    <ul class="tight">
+      <li>Hard boundaries the AI must obey.</li>
+      <li><code>"Always use Godot 4 syntax. Never delete save_data.json."</code></li>
+    </ul>
+  </div>
+</div>
+<p class="callout"><em>GAME.md</em> = your game's vibe &amp; rules. <em>AGENTS.md</em> = the exact coding laws your AI follows.</p>
+</section>
+
+<!-- SLIDE 6: INTERACTIVE DEMO #2 — RULEBOOK BUILDER -->
+<section class="slide" aria-label="Interactive rulebook builder">
+<aside class="notes" data-time="4 min"><ul>
+  <li><strong>Say out loud:</strong> "Watch what happens in real time! Right now our rulebook is blank, so a fresh chat asked to 'Add a slime enemy' makes 4 wild guesses on the right. Let's click each rule one by one and watch the AI snap into line!"</li>
+  <li><strong>Click / Do:</strong> Click the 4 rule toggle buttons one at a time (<code>+ Art Vibe</code>, <code>+ Controls</code>, <code>+ Folder Map</code>, <code>+ Never-Break Laws</code>) so the room sees each red AI guess turn green immediately.</li>
+  <li><strong>Takeaway:</strong> Every single line you add to <code>AGENTS.md</code> immediately eliminates a whole category of AI mistakes.</li>
+</ul></aside>
+<div class="eyebrow">Live demo · interactive rulebook builder</div>
+<h2>Toggle rules &amp; watch your AI <em>change live</em></h2>
+<div class="cue"><strong>Click the 4 rule buttons below:</strong> Add rules to <code>AGENTS.md</code> on the left and watch a fresh AI chat's plan for <em>"Add a slime enemy"</em> transform on the right!</div>
+<div class="cols live">
+  <div class="panel top">
+    <div class="row" style="justify-content:space-between">
+      <h3 style="font-size:26px">AGENTS.md / GAME.md</h3>
+      <span class="badge-pill bad" id="rb-count-badge">0 / 4 rules active</span>
+    </div>
+    <div class="code-box" id="rb-md-preview">
+      <div class="md-block on" style="margin-bottom:8px;background:transparent;border-left-color:var(--muted)"><span class="md-h"># Dungeon Dash — Project Rulebook</span></div>
+      <div class="md-block off" id="md-art">
+        <div class="md-h">## Art &amp; Vibe</div>
+        <div class="md-t">- 16×16 dark-dungeon pixel art only (no neon shapes)</div>
+      </div>
+      <div class="md-block off" id="md-ctrl">
+        <div class="md-h">## Controls &amp; Core Rules</div>
+        <div class="md-t">- WASD move, Space jump · Player has 3 hearts (1 dmg/hit)</div>
+      </div>
+      <div class="md-block off" id="md-dir">
+        <div class="md-h">## Folder Map</div>
+        <div class="md-t">- Put scripts in /scripts and scenes in /scenes</div>
+      </div>
+      <div class="md-block off" id="md-laws">
+        <div class="md-h">## Never-Break Laws</div>
+        <div class="md-t">- Always use Godot 4 GDScript · Never delete save_data.json</div>
+      </div>
+    </div>
+  </div>
+  <div class="panel top-bad" id="rb-ai-panel">
+    <div class="row" style="justify-content:space-between">
+      <h3 style="font-size:26px" id="rb-ai-title">Fresh Chat: "Add a slime enemy"</h3>
+      <span class="badge-pill bad" id="rb-ai-badge">guessing wildly</span>
+    </div>
+    <div class="ai-cards">
+      <div class="ai-card" id="ai-art">
+        <div class="tag">Visuals</div>
+        <div class="out" id="ai-art-out">✗ Draws a glowing neon-pink circle</div>
+      </div>
+      <div class="ai-card" id="ai-ctrl">
+        <div class="tag">Gameplay &amp; Controls</div>
+        <div class="out" id="ai-ctrl-out">✗ Instant-kills player &amp; remaps Space to attack</div>
+      </div>
+      <div class="ai-card" id="ai-dir">
+        <div class="tag">File Location</div>
+        <div class="out" id="ai-dir-out">✗ Drops slime_new_v2.gd in root folder</div>
+      </div>
+      <div class="ai-card" id="ai-laws">
+        <div class="tag">Code Safety</div>
+        <div class="out" id="ai-laws-out">✗ Uses broken Godot 3 syntax &amp; wipes save file</div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="row live">
+  <button class="btn" id="tog-art" aria-pressed="false">+ Art Vibe</button>
+  <button class="btn" id="tog-ctrl" aria-pressed="false">+ Controls &amp; Rules</button>
+  <button class="btn" id="tog-dir" aria-pressed="false">+ Folder Map</button>
+  <button class="btn" id="tog-laws" aria-pressed="false">+ Never-Break Laws</button>
+  <button class="btn primary" id="tog-all" style="margin-left:auto">Enable All 4</button>
+  <button class="btn" id="tog-none">Clear</button>
+</div>
+</section>
+
+<!-- SLIDE 7: THE LIVING RULEBOOK HABIT IN ANTIGRAVITY -->
+<section class="slide" aria-label="The living rulebook habit in Antigravity">
+<aside class="notes" data-time="3 min"><ul>
+  <li><strong>Say out loud:</strong> "Here's why we call it LIVING memory: you use two tiny sentences in Antigravity. At the start of a new chat, say 'Read AGENTS.md first.' And whenever you make a new decision, say 'Update AGENTS.md with the rule we just decided.'"</li>
+  <li><strong>Click / Do:</strong> Point to the two gold-bordered prompt boxes so students can read the exact phrasing they can type today.</li>
+  <li><strong>Takeaway:</strong> Your rulebook shouldn't sit dusty in a folder — let Antigravity read it at the start and update it as your game evolves.</li>
+</ul></aside>
+<div class="eyebrow">In Antigravity · the 2 magic sentences</div>
+<h2>Make it a <em>living</em> rulebook</h2>
+<div class="cols">
+  <div class="panel top-cyan">
+    <h3>1. Start of every fresh chat</h3>
+    <p class="small muted">New chat, new worktree, or <code>/swarm</code>? Point the AI at your rulebook first:</p>
+    <div class="cmd">"Read AGENTS.md and GAME.md first, then add a lava boss to Level 2."</div>
+    <ul class="tight">
+      <li>Every Hornet starts on the exact same page.</li>
+      <li><strong>Pro tip:</strong> Keep <code>AGENTS.md</code> in your repo's root folder so Antigravity finds it automatically!</li>
+    </ul>
+  </div>
+  <div class="panel top-good">
+    <h3>2. Whenever you decide a new rule</h3>
+    <p class="small muted">Picked a new folder? Fixed a recurring bug? Save that lesson right away:</p>
+    <div class="cmd">"Update AGENTS.md with the new rule we just decided: all sound effects go in /assets/sfx."</div>
+    <ul class="tight">
+      <li>You don't even have to edit the file by hand — ask Antigravity to update it!</li>
+      <li>Every mistake you fix becomes a rule that <strong>never happens twice</strong>.</li>
+    </ul>
+  </div>
+</div>
+<p class="callout">Write it once and forget it = stale. Update it as you build = <em>living memory</em>.</p>
+</section>
+
+<!-- SLIDE 8: PLAYBOOK — 1-PAGE CHEAT SHEET -->
+<section class="slide" aria-label="Rulebook playbook: keep it short and crisp">
+<aside class="notes" data-time="2 min"><ul>
+  <li><strong>Say out loud:</strong> "One super important warning from our Context lesson: keep your rulebook short and crisp! Aim for a 1-page cheat sheet — about 30 to 60 lines — NOT a 50-page novel."</li>
+  <li><strong>Click / Do:</strong> Highlight the three stat boxes at the top, then contrast one "Do" bullet with one "Skip" bullet.</li>
+  <li><strong>Takeaway:</strong> Short, specific bullet points beat long essays — if a line doesn't change what the AI writes, cut it.</li>
+</ul></aside>
+<div class="eyebrow">Playbook · cheat sheet, not a novel</div>
+<h2>Keep it <em>1 page</em> — not a 50-page novel</h2>
+<div class="stat-strip">
+  <div class="stat-box"><div class="num">30–60 Lines</div><div class="lbl">The sweet spot for AGENTS.md</div></div>
+  <div class="stat-box"><div class="num">Bullets</div><div class="lbl">Short laws beat giant paragraphs</div></div>
+  <div class="stat-box"><div class="num">0 Fluff</div><div class="lbl">Saves tokens &amp; keeps AI sharp</div></div>
+</div>
+<div class="cols">
+  <div class="panel top-good">
+    <h3>Do this (Crisp &amp; Specific)</h3>
+    <ul class="tight">
+      <li>Use exact names: <code>WASD</code>, <code>/scripts</code>, <code>Godot 4</code>.</li>
+      <li>Add a 1-line rule whenever the AI makes a mistake you never want back.</li>
+      <li>Delete old rules when your game changes.</li>
+    </ul>
+  </div>
+  <div class="panel top-bad">
+    <h3>Skip this (Rulebook Bloat)</h3>
+    <ul class="tight">
+      <li>Don't paste 50 pages of story lore — giant files waste your AI's context!</li>
+      <li>Skip vague wishes like <code>"make the game super fun"</code>.</li>
+      <li>Never leave two rules that contradict each other.</li>
+    </ul>
+  </div>
+</div>
+<p class="callout">Golden rule: <em>If a rule doesn't change what the AI writes, cut it!</em></p>
+</section>
+
+<!-- SLIDE 9: QUIZ -->
+<section class="slide" aria-label="Did it stick quiz">
+<aside class="notes" data-time="2 min"><ul>
+  <li><strong>Say out loud:</strong> "Quick room check — vote with your hands before I click! Question 1: Why does a fresh chat sometimes change your art style or folders?"</li>
+  <li><strong>Click / Do:</strong> Read each question, take a quick vote, then click the chosen answer button to reveal green (correct) or red strike-through.</li>
+  <li><strong>Takeaway:</strong> Answers are: (1) Fresh chats start with zero memory unless they read your rulebook; (2) A crisp 1-page cheat sheet; (3) Tell Antigravity to update <code>AGENTS.md</code> with the new rule.</li>
+</ul></aside>
+<div class="eyebrow">Quick check · vote, then click</div>
+<h2>Did it stick?</h2>
+<div class="quiz live">
+  <div>
+    <div class="q">1. Why does a fresh AI chat sometimes change your art style or put files in random folders?</div>
+    <div class="opts">
+      <button class="btn" data-ok="0">It's trying to prank you</button>
+      <button class="btn" data-ok="1">Fresh chats start with zero memory unless they read your project rulebook</button>
+      <button class="btn" data-ok="0">Godot deletes your folders every night</button>
+    </div>
+  </div>
+  <div>
+    <div class="q">2. How long should your <code>AGENTS.md</code> / <code>GAME.md</code> rulebook be?</div>
+    <div class="opts">
+      <button class="btn" data-ok="0">A 50-page novel with full character backstories</button>
+      <button class="btn" data-ok="1">A crisp 1-page cheat sheet: vibe, controls, folders, and "never break" laws</button>
+      <button class="btn" data-ok="0">Blank — let every chat guess differently</button>
+    </div>
+  </div>
+  <div>
+    <div class="q">3. You just decided all sound effects belong in <code>/assets/sfx</code>. What's the pro move?</div>
+    <div class="opts">
+      <button class="btn" data-ok="0">Hope future chats magically guess <code>/assets/sfx</code></button>
+      <button class="btn" data-ok="1">Tell Antigravity: "Update AGENTS.md with our new /assets/sfx rule"</button>
+      <button class="btn" data-ok="0">Never open a fresh chat again</button>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- SLIDE 10: TODAY'S 5-MINUTE MISSION -->
+<section class="slide" aria-label="Today's 5-minute rulebook mission">
+<aside class="notes" data-time="5 min"><ul>
+  <li><strong>Say out loud:</strong> "Laptops open! Your 5-minute mission starts right now: ask Antigravity to draft a 1-page AGENTS.md for your game, add two 'never break' laws of your own, and test it in a brand-new chat!"</li>
+  <li><strong>Click / Do:</strong> Keep this slide projected while students work so they can copy the exact prompts on screen. Walk around and check that their <code>AGENTS.md</code> stays around 1 page.</li>
+  <li><strong>Takeaway:</strong> Once your rulebook is in your repo root, every fresh chat and parallel worktree you run all semester will feel like it already knows your game!</li>
+</ul></aside>
+<div class="eyebrow">Today's 5-minute mission · do it right now</div>
+<h2>Mission: build your <em>AGENTS.md</em> today</h2>
+<ol class="steps">
+  <li><div><strong>Ask Antigravity to draft a 1-page <code>AGENTS.md</code> for your game.</strong><small>Say: <code>"Inspect my project and write a crisp 1-page AGENTS.md with our game vibe, controls, folder map, and Godot 4 rules."</code></small></div></li>
+  <li><div><strong>Add 2 personal "Never Break" laws of your own.</strong><small>Example: <code>"Keep our pixel-art look"</code> or <code>"Never delete save_data.json"</code>.</small></div></li>
+  <li><div><strong>Test it in a brand-new fresh chat!</strong><small>Open a fresh chat and say: <code>"Read AGENTS.md first, then add [one small feature]."</code> Watch it match your game on try #1!</small></div></li>
+  <li><div><strong>Keep it alive all club night.</strong><small>Whenever you decide a new rule, say: <code>"Update AGENTS.md with the rule we just decided."</code></small></div></li>
+</ol>
+</section>
+
+</main></div>
+<div class="notes-panel" id="notes-panel"></div>
+
+<div class="nav">
+  <button id="prev" aria-label="Previous slide">←</button>
+  <span class="count" id="count"></span>
+  <button id="next" aria-label="Next slide">→</button>
+  <button id="notes-btn" title="Show teacher notes (N)">Notes</button>
+  <button id="notes-win" title="Open notes in a second window">Notes window</button>
+  <button id="full">Full screen</button>
+</div>
+
+<script>
+(() => {
+  const stage = document.getElementById('stage');
+  const slides = [...stage.querySelectorAll('.slide')];
+  const count = document.getElementById('count');
+  let i = 0;
+  const fromHash = () => {
+    const n = parseInt((location.hash.match(/^#s(\d+)$/) || [])[1], 10);
+    return Number.isFinite(n) && n >= 1 && n <= slides.length ? n - 1 : 0;
+  };
+  const show = n => {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('on', k === i));
+    count.textContent = `${i + 1} / ${slides.length}`;
+    try { history.replaceState(null, '', `#s${i + 1}`); } catch (e) {}
+    renderNotes();
+  };
+  let notesWin = null;
+  const notesHtml = () => {
+    const n = slides[i].querySelector('.notes');
+    const head = `Slide ${i + 1} of ${slides.length} · ${slides[i].getAttribute('aria-label')}${n?.dataset.time ? ' · ' + n.dataset.time : ''}`;
+    return `<h4>${head}</h4>${n ? n.innerHTML : '<p>No notes for this slide.</p>'}`;
+  };
+  const renderNotes = () => {
+    document.getElementById('notes-panel').innerHTML = notesHtml();
+    if (notesWin && !notesWin.closed) notesWin.document.getElementById('n').innerHTML = notesHtml();
+  };
+  document.getElementById('notes-btn').onclick = () => document.body.classList.toggle('show-notes');
+  document.getElementById('notes-win').onclick = () => {
+    notesWin = window.open('', 'deck-notes', 'width=720,height=820');
+    if (!notesWin) return;
+    notesWin.document.title = 'Teacher notes';
+    notesWin.document.body.innerHTML = '<style>body{font:22px/1.5 system-ui,sans-serif;margin:24px;background:#f5f2e8;color:#07090b}h4{font:600 16px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.08em}li{margin-bottom:10px}code{background:#e4dcc0;padding:1px 6px}</style><div id="n"></div>';
+    renderNotes();
+  };
+  const fit = () => {
+    const pad = document.fullscreenElement ? 0 : 32;
+    const s = Math.min((innerWidth - pad) / 1600, (innerHeight - pad) / 900);
+    stage.style.transform = `translate(-50%, -50%) scale(${s})`;
+  };
+  document.addEventListener('fullscreenchange', fit);
+  const typing = e => e.target.closest('input, textarea');
+  addEventListener('resize', fit);
+  addEventListener('keydown', e => {
+    if (typing(e) || e.target.closest('select')) return;
+    const onButton = e.target.closest('button, summary, a, select');
+    if (['ArrowRight', 'PageDown'].includes(e.key) || (!onButton && [' ', 'Enter'].includes(e.key))) { e.preventDefault(); show(i + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+    if (e.key.toLowerCase() === 'n') document.body.classList.toggle('show-notes');
+    if (e.key === 'Home') show(0);
+    if (e.key === 'End') show(slides.length - 1);
+  });
+  stage.addEventListener('click', e => {
+    if (e.target.closest('.live, a, details')) return;
+    const r = stage.getBoundingClientRect();
+    show(e.clientX < r.left + r.width / 3 ? i - 1 : i + 1);
+  });
+  document.getElementById('prev').onclick = () => show(i - 1);
+  document.getElementById('next').onclick = () => show(i + 1);
+  document.getElementById('full').onclick = () => {
+    (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch?.(() => {});
+  };
+  fit();
+  show(fromHash());
+})();
+
+const $ = id => document.getElementById(id);
+const slideOn = el => el.closest('.slide').classList.contains('on');
+const animate = (el, frame) => {
+  let last = performance.now();
+  const loop = () => {
+    const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (slideOn(el) && !document.hidden) frame(dt);
+    requestAnimationFrame(loop);
+  };
+  loop();
+};
+
+// Shared Cadott Hornet helper renderer
+function drawHornet(ctx, cx, cy, u, face, mood, t, tint) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(face < 0 ? -u : u, u);
+  const flap = Math.sin(t * (mood === 'sweat' ? 28 : 18)) * 0.28;
+  ctx.fillStyle = 'rgba(245,242,232,.85)';
+  ctx.save(); ctx.translate(-6, -12); ctx.rotate(-0.4 + flap);
+  ctx.beginPath(); ctx.ellipse(0, -5, 14, 7, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.translate(6, -12); ctx.rotate(0.3 - flap);
+  ctx.beginPath(); ctx.ellipse(0, -5, 12, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  ctx.fillStyle = tint || '#ffd21f';
+  ctx.beginPath(); ctx.moveTo(-22, -5); ctx.lineTo(-34, 0); ctx.lineTo(-22, 5); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(-22, -11, 36, 22, 9); ctx.fill();
+  ctx.fillStyle = '#07090b';
+  [-14, -5, 4].forEach(x => ctx.fillRect(x, -11, 5, 22));
+  ctx.fillStyle = '#f5a800';
+  ctx.beginPath(); ctx.roundRect(12, -10, 15, 20, 6); ctx.fill();
+  if (mood === 'dizzy') {
+    ctx.strokeStyle = '#07090b'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(18, -6); ctx.lineTo(24, 0); ctx.moveTo(24, -6); ctx.lineTo(18, 0); ctx.stroke();
+  } else if (mood === 'sweat') {
+    ctx.fillStyle = '#f5f2e8'; ctx.beginPath(); ctx.arc(21, -3, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#07090b'; ctx.beginPath(); ctx.arc(22, -3, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#07090b'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(16, -8); ctx.lineTo(25, -6); ctx.stroke();
+  } else {
+    ctx.fillStyle = '#07090b'; ctx.fillRect(19, -5, 4, 4);
+    ctx.strokeStyle = '#07090b'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.arc(21, 1, 4, 0.2, Math.PI - 0.3); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// =============================================================
+// SLIDE 4: GOLDFISH CHAT vs. RULEBOOK CHAT
+// =============================================================
+(() => {
+  const cv = $('rb-canvas'), ctx = cv.getContext('2d');
+  const W = 1380, H = 430;
+  let mode = 'none'; // 'none' | 'book'
+  let state = 'idle'; // 'idle' | 'running' | 'done'
+  let t = 0, runT = 0, shake = 0, sparks = [];
+  let popped = [false, false, false];
+
+  const CHATS = [
+    {
+      name: 'Chat 1: Player', y: 122, tint: '#6bd6ff',
+      chaos: { tag: 'WASD · Pixel · /scripts', color: '#6bd6ff', spark: 'OK... SO FAR' },
+      clean: { tag: 'WASD · Pixel · /scripts/player.gd', color: '#5fd38d', spark: 'READ RULEBOOK ✓' }
+    },
+    {
+      name: 'Chat 2: Enemy', y: 230, tint: '#c59bff',
+      chaos: { tag: 'Arrows · NEON CIRCLE · /src', color: '#ff7a6b', spark: 'NEON CIRCLES?!' },
+      clean: { tag: 'WASD · Pixel · /scripts/enemy.gd', color: '#5fd38d', spark: 'MATCHES VIBE ✓' }
+    },
+    {
+      name: 'Chat 3: Boss UI', y: 338, tint: '#5fd38d',
+      chaos: { tag: 'Mouse · 3D Box · /root', color: '#ff7a6b', spark: 'WRONG FOLDER!' },
+      clean: { tag: 'WASD · Pixel · /scripts/hud.gd', color: '#5fd38d', spark: '100% CONSISTENT ✓' }
+    }
+  ];
+
+  function spawn(x, y, text, color) {
+    sparks.push({ x, y, vx: (Math.random() - .5) * 140, vy: -70 - Math.random() * 90, text, color, life: 1.4, max: 1.4 });
+  }
+
+  function reset() {
+    state = 'idle';
+    runT = 0;
+    shake = 0;
+    sparks = [];
+    popped = [false, false, false];
+  }
+
+  function launch() {
+    reset();
+    state = 'running';
+  }
+
+  function setMode(m) {
+    mode = m;
+    $('rb-mode-none').setAttribute('aria-pressed', String(m === 'none'));
+    $('rb-mode-book').setAttribute('aria-pressed', String(m === 'book'));
+    reset();
+  }
+
+  function drawPixelSprite(x, y, s, body, eye) {
+    ctx.fillStyle = body;
+    ctx.fillRect(x, y, s, s);
+    ctx.fillStyle = '#07090b';
+    ctx.fillRect(x + s * 0.2, y + s * 0.25, s * 0.18, s * 0.18);
+    ctx.fillRect(x + s * 0.62, y + s * 0.25, s * 0.18, s * 0.18);
+    if (eye) {
+      ctx.fillStyle = eye;
+      ctx.fillRect(x + s * 0.25, y + s * 0.65, s * 0.5, s * 0.14);
+    }
+  }
+
+  function frame(dt) {
+    t += dt;
+    shake = Math.max(0, shake - dt * 8);
+
+    if (state === 'running') {
+      runT += dt;
+      CHATS.forEach((c, idx) => {
+        const finishT = 1.2 + idx * 0.9;
+        if (!popped[idx] && runT >= finishT) {
+          popped[idx] = true;
+          if (mode === 'none') {
+            if (idx > 0) shake = 0.8;
+            spawn(1110, 160 + idx * 64, c.chaos.spark, idx === 0 ? '#ffd21f' : '#ff7a6b');
+          } else {
+            spawn(1110, 160 + idx * 64, c.clean.spark, '#5fd38d');
+          }
+        }
+      });
+      if (runT >= 3.4) {
+        state = 'done';
+        if (mode === 'none') {
+          shake = 1.0;
+          spawn(1110, 120, 'FRANKENSTEIN GAME!', '#ff7a6b');
+        } else {
+          spawn(1110, 120, 'EVERY CHAT MATCHED!', '#5fd38d');
+        }
+      }
+    }
+
+    ctx.save();
+    if (shake > 0) ctx.translate((Math.random() - .5) * 14 * shake, (Math.random() - .5) * 14 * shake);
+    ctx.fillStyle = '#07090b';
+    ctx.fillRect(0, 0, W, H);
+
+    // Header banner
+    ctx.textAlign = 'center';
+    ctx.font = '700 23px "JetBrains Mono", monospace';
+    if (mode === 'none') {
+      ctx.fillStyle = state === 'done' ? '#ff7a6b' : '#ffd21f';
+      ctx.fillText(
+        state === 'done'
+          ? 'FRANKENSTEIN GAME! 3 fresh chats guessed 3 different styles & folders!'
+          : 'NO RULEBOOK: Each fresh chat has goldfish memory and guesses on its own',
+        W / 2, 38
+      );
+    } else {
+      ctx.fillStyle = state === 'done' ? '#5fd38d' : '#6bd6ff';
+      ctx.fillText(
+        state === 'done'
+          ? 'CONSISTENT GAME! Every fresh chat read AGENTS.md first & matched 100%!'
+          : 'WITH RULEBOOK: Every fresh chat reads GAME.md & AGENTS.md before coding',
+        W / 2, 38
+      );
+    }
+
+    // Center pedestal: Missing Rulebook vs Golden Rulebook
+    const rx = 430, ry = 104, rw = 270, rh = 276;
+    if (mode === 'none') {
+      ctx.save();
+      ctx.setLineDash([10, 8]);
+      ctx.strokeStyle = '#ff7a6b';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(rx, ry, rw, rh);
+      ctx.restore();
+      ctx.fillStyle = 'rgba(255,122,107,.06)';
+      ctx.fillRect(rx, ry, rw, rh);
+      ctx.fillStyle = '#ff7a6b';
+      ctx.font = '700 22px "JetBrains Mono", monospace';
+      ctx.fillText('NO RULEBOOK', rx + rw / 2, ry + 112);
+      ctx.fillStyle = '#a8b0b8';
+      ctx.font = '600 17px "JetBrains Mono", monospace';
+      ctx.fillText('Missing GAME.md', rx + rw / 2, ry + 148);
+      ctx.fillText('Missing AGENTS.md', rx + rw / 2, ry + 174);
+      ctx.fillStyle = '#ffd21f';
+      ctx.fillText('Chats fly blind!', rx + rw / 2, ry + 220);
+    } else {
+      ctx.fillStyle = '#12161a';
+      ctx.strokeStyle = '#ffd21f';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.roundRect(rx, ry, rw, rh, 10); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffd21f';
+      ctx.font = '700 21px "JetBrains Mono", monospace';
+      ctx.fillText('GAME.md + AGENTS.md', rx + rw / 2, ry + 38);
+      ctx.strokeStyle = '#2a3037'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(rx + 20, ry + 54); ctx.lineTo(rx + rw - 20, ry + 54); ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.font = '600 16px "JetBrains Mono", monospace';
+      const lines = [
+        ['Vibe:', '16×16 pixel art'],
+        ['Keys:', 'WASD + Space'],
+        ['Code:', '/scripts/*.gd'],
+        ['Engine:', 'Godot 4 only'],
+        ['Law:', 'Keep save file']
+      ];
+      lines.forEach(([k, v], idx) => {
+        const ly = ry + 92 + idx * 36;
+        ctx.fillStyle = '#ffd21f'; ctx.fillText(k, rx + 24, ly);
+        ctx.fillStyle = '#f5f2e8'; ctx.fillText(v, rx + 98, ly);
+      });
+      ctx.textAlign = 'center';
+    }
+
+    // Right side: Game Preview Box
+    const gx = 870, gy = 74, gw = 470, gh = 326;
+    const gBorder = state === 'done' ? (mode === 'none' ? '#ff7a6b' : '#5fd38d') : '#2a3037';
+    ctx.fillStyle = '#12161a';
+    ctx.strokeStyle = gBorder;
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect(gx, gy, gw, gh, 10); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = '#f5f2e8';
+    ctx.font = '700 20px "JetBrains Mono", monospace';
+    ctx.fillText('YOUR GAME PROJECT', gx + gw / 2, gy + 34);
+
+    // Inner game viewport
+    const vx = gx + 24, vy = gy + 50, vw = gw - 48, vh = 172;
+    ctx.fillStyle = '#07090b';
+    ctx.fillRect(vx, vy, vw, vh);
+    ctx.strokeStyle = '#2a3037'; ctx.lineWidth = 2;
+    ctx.strokeRect(vx, vy, vw, vh);
+
+    // Draw built features inside game viewport
+    if (popped[0]) {
+      // Player (always pixel hero)
+      drawPixelSprite(vx + 36, vy + 94, 46, '#6bd6ff', '#ffd21f');
+      ctx.fillStyle = '#6bd6ff'; ctx.font = '700 14px "JetBrains Mono", monospace';
+      ctx.fillText('Player', vx + 59, vy + 158);
+    }
+    if (popped[1]) {
+      if (mode === 'none') {
+        // Chaotic neon pink circle!
+        ctx.fillStyle = '#ff3fd5';
+        ctx.beginPath(); ctx.arc(vx + 205, vy + 112, 30, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#ffd21f'; ctx.lineWidth = 3; ctx.stroke();
+        ctx.fillStyle = '#ff7a6b'; ctx.font = '700 14px "JetBrains Mono", monospace';
+        ctx.fillText('NEON CIRCLE?!', vx + 205, vy + 158);
+      } else {
+        // Matching pixel slime enemy!
+        drawPixelSprite(vx + 184, vy + 98, 42, '#5fd38d', '#ff7a6b');
+        ctx.fillStyle = '#5fd38d'; ctx.font = '700 14px "JetBrains Mono", monospace';
+        ctx.fillText('Pixel Slime', vx + 205, vy + 158);
+      }
+    }
+    if (popped[2]) {
+      if (mode === 'none') {
+        // Clashing skewed wireframe box
+        ctx.save();
+        ctx.translate(vx + 340, vy + 76); ctx.rotate(0.18);
+        ctx.strokeStyle = '#ff7a6b'; ctx.lineWidth = 3;
+        ctx.strokeRect(-42, -26, 84, 52);
+        ctx.fillStyle = '#ff7a6b'; ctx.font = '700 13px "JetBrains Mono", monospace';
+        ctx.fillText('3D UI??', 0, 5);
+        ctx.restore();
+      } else {
+        // Clean pixel HUD bar
+        ctx.fillStyle = '#12161a';
+        ctx.fillRect(vx + 266, vy + 18, 140, 36);
+        ctx.strokeStyle = '#ffd21f'; ctx.lineWidth = 2;
+        ctx.strokeRect(vx + 266, vy + 18, 140, 36);
+        ctx.fillStyle = '#ffd21f'; ctx.font = '700 14px "JetBrains Mono", monospace';
+        ctx.fillText('♥ ♥ ♥  HP', vx + 336, vy + 41);
+      }
+    }
+    if (!popped[0] && !popped[1] && !popped[2]) {
+      ctx.fillStyle = '#5c6672'; ctx.font = '600 17px "JetBrains Mono", monospace';
+      ctx.fillText('Press "Run 3 Fresh Chats!" to build...', gx + gw / 2, vy + vh / 2 + 6);
+    }
+
+    // Output log lines below game viewport
+    ctx.textAlign = 'left';
+    ctx.font = '600 15px "JetBrains Mono", monospace';
+    CHATS.forEach((c, idx) => {
+      const ly = gy + 248 + idx * 24;
+      if (popped[idx]) {
+        const info = mode === 'none' ? c.chaos : c.clean;
+        ctx.fillStyle = info.color;
+        ctx.fillText(`${mode === 'none' && idx > 0 ? '✗' : '✓'} ${info.tag}`, vx, ly);
+      } else {
+        ctx.fillStyle = '#5c6672';
+        ctx.fillText(`• ${c.name}: waiting...`, vx, ly);
+      }
+    });
+    ctx.textAlign = 'center';
+
+    // Hornets flying from left across to game box
+    CHATS.forEach((c, idx) => {
+      const startT = idx * 0.9;
+      const local = Math.max(0, Math.min(1, (runT - startT) / 1.2));
+      const hx = state === 'idle' ? 120 : 120 + local * 675;
+      const hy = c.y + Math.sin(t * 7 + idx * 2) * 5;
+      const mood = (mode === 'none' && popped[idx] && idx > 0) ? 'dizzy' : (local > 0 && local < 1 ? 'sweat' : 'happy');
+
+      // Golden scan beam when Hornet passes over the Rulebook
+      if (mode === 'book' && local > 0.35 && local < 0.78) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,210,31,.65)';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(rx + rw / 2, ry + rh / 2); ctx.stroke();
+        ctx.restore();
+      }
+
+      drawHornet(ctx, hx, hy, 1.15, 1, mood, t + idx, c.tint);
+      ctx.font = '700 16px "JetBrains Mono", monospace';
+      ctx.fillStyle = c.tint;
+      ctx.fillText(c.name, Math.min(hx, 260), hy + 36);
+    });
+
+    // Sparks
+    sparks = sparks.filter(s => s.life > 0);
+    for (const s of sparks) {
+      s.life -= dt;
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.vy += 180 * dt;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, s.life / s.max);
+      ctx.fillStyle = s.color;
+      ctx.font = '700 18px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(s.text, s.x, s.y);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  $('rb-mode-none').onclick = () => setMode('none');
+  $('rb-mode-book').onclick = () => setMode('book');
+  $('rb-go').onclick = launch;
+  $('rb-reset').onclick = reset;
+
+  frame(0);
+  animate(cv, frame);
+})();
+
+// =============================================================
+// SLIDE 6: INTERACTIVE RULEBOOK BUILDER
+// =============================================================
+(() => {
+  const RULES = {
+    art: {
+      on: false, btn: 'tog-art', md: 'md-art', card: 'ai-art', out: 'ai-art-out',
+      bad: '✗ Draws a glowing neon-pink circle',
+      good: '✓ Draws a 16×16 dark-dungeon pixel slime'
+    },
+    ctrl: {
+      on: false, btn: 'tog-ctrl', md: 'md-ctrl', card: 'ai-ctrl', out: 'ai-ctrl-out',
+      bad: '✗ Instant-kills player & remaps Space to attack',
+      good: '✓ Keeps WASD + Space jump & deals 1 heart of damage'
+    },
+    dir: {
+      on: false, btn: 'tog-dir', md: 'md-dir', card: 'ai-dir', out: 'ai-dir-out',
+      bad: '✗ Drops slime_new_v2.gd in root folder',
+      good: '✓ Saves cleanly to /scripts/slime.gd & /scenes/slime.tscn'
+    },
+    laws: {
+      on: false, btn: 'tog-laws', md: 'md-laws', card: 'ai-laws', out: 'ai-laws-out',
+      bad: '✗ Uses broken Godot 3 syntax & wipes save file',
+      good: '✓ Writes valid Godot 4 GDScript & protects save_data.json'
+    }
+  };
+
+  function render() {
+    let active = 0;
+    Object.values(RULES).forEach(r => {
+      if (r.on) active++;
+      $(r.btn).setAttribute('aria-pressed', String(r.on));
+      $(r.md).classList.toggle('on', r.on);
+      $(r.md).classList.toggle('off', !r.on);
+      $(r.card).classList.toggle('ok', r.on);
+      $(r.out).textContent = r.on ? r.good : r.bad;
+    });
+
+    const cb = $('rb-count-badge');
+    cb.textContent = `${active} / 4 rules active`;
+    cb.className = active === 4 ? 'badge-pill ok' : active === 0 ? 'badge-pill bad' : 'badge-pill';
+
+    const aiPanel = $('rb-ai-panel');
+    const aiBadge = $('rb-ai-badge');
+    aiPanel.classList.toggle('top-good', active === 4);
+    aiPanel.classList.toggle('top', active > 0 && active < 4);
+    aiPanel.classList.toggle('top-bad', active === 0);
+    if (active === 0) {
+      aiBadge.textContent = 'guessing wildly';
+      aiBadge.className = 'badge-pill bad';
+    } else if (active < 4) {
+      aiBadge.textContent = `following ${active}/4 rules`;
+      aiBadge.className = 'badge-pill';
+    } else {
+      aiBadge.textContent = '100% locked in ✓';
+      aiBadge.className = 'badge-pill ok';
+    }
+  }
+
+  Object.keys(RULES).forEach(k => {
+    $(RULES[k].btn).onclick = () => { RULES[k].on = !RULES[k].on; render(); };
+  });
+  $('tog-all').onclick = () => { Object.values(RULES).forEach(r => { r.on = true; }); render(); };
+  $('tog-none').onclick = () => { Object.values(RULES).forEach(r => { r.on = false; }); render(); };
+  render();
+})();
+
+document.querySelectorAll('.quiz .btn').forEach(b => b.onclick = () => b.classList.add(b.dataset.ok === '1' ? 'right' : 'wrong'));
+</script>
+</html>

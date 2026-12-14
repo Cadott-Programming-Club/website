@@ -34,11 +34,13 @@ func TestBonusLessonRoutes(t *testing.T) {
 			t.Fatalf("GET /2026-27/ status = %d, want 200", rec.Code)
 		}
 		body := rec.Body.String()
-		if !strings.Contains(body, `/2026-27/bonus-ai-usage-limits/`) {
-			t.Fatalf("lessons index missing bonus lesson URL")
-		}
-		if !strings.Contains(body, `/2026-27/bonus-worktrees-parallel-chats/`) {
-			t.Fatalf("lessons index missing worktrees bonus lesson URL")
+		for _, l := range lessons {
+			if !l.Bonus {
+				continue
+			}
+			if !strings.Contains(body, l.URL()) {
+				t.Fatalf("lessons index missing bonus lesson URL %s", l.URL())
+			}
 		}
 		if !strings.Contains(body, "Bonus") {
 			t.Fatalf("lessons index missing Bonus badge")
@@ -76,20 +78,25 @@ func TestBonusLessonRoutes(t *testing.T) {
 		}
 	})
 
-	t.Run("worktrees bonus slide HTML serves embedded deck when embedded", func(t *testing.T) {
-		req := httptest.NewRequest(http.MethodGet, "/2026-27/bonus-worktrees-parallel-chats/slides.html?embed=1", nil)
-		req.Header.Set("Sec-Fetch-Dest", "iframe")
-		rec := httptest.NewRecorder()
-		mux.ServeHTTP(rec, req)
+	t.Run("every bonus slide HTML serves embedded deck when embedded", func(t *testing.T) {
+		for _, l := range lessons {
+			if !l.Bonus {
+				continue
+			}
+			req := httptest.NewRequest(http.MethodGet, l.SlidesURL()+"?embed=1", nil)
+			req.Header.Set("Sec-Fetch-Dest", "iframe")
+			rec := httptest.NewRecorder()
+			mux.ServeHTTP(rec, req)
 
-		if rec.Code != http.StatusOK {
-			t.Fatalf("GET embedded worktrees bonus slides status = %d, want 200", rec.Code)
-		}
-		if ct := rec.Header().Get("Content-Type"); !strings.Contains(ct, "text/html") {
-			t.Fatalf("Content-Type = %q, want text/html", ct)
-		}
-		if !strings.Contains(rec.Body.String(), "Worktrees") {
-			t.Fatalf("embedded worktrees bonus slide missing expected title")
+			if rec.Code != http.StatusOK {
+				t.Fatalf("GET %s status = %d, want 200", l.SlidesURL(), rec.Code)
+			}
+			if ct := rec.Header().Get("Content-Type"); !strings.Contains(ct, "text/html") {
+				t.Fatalf("%s Content-Type = %q, want text/html", l.Slug, ct)
+			}
+			if !strings.Contains(rec.Body.String(), "class=\"notes\"") {
+				t.Fatalf("%s embedded deck missing teacher notes", l.Slug)
+			}
 		}
 	})
 

@@ -1,0 +1,889 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bonus: Search First, Build Second — Make Your AI Research Best Practices</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Graduate&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root {
+  --ink: #07090b;
+  --panel: #12161a;
+  --line: #2a3037;
+  --gold: #ffd21f;
+  --paper: #f5f2e8;
+  --muted: #a8b0b8;
+  --good: #5fd38d;
+  --bad: #ff7a6b;
+  --cyan: #6bd6ff;
+  --purple: #c59bff;
+  --trace: rgba(255, 210, 31, .14);
+  --display: "Graduate", "Rockwell Extra Bold", Georgia, serif;
+  --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--ink); color: var(--paper); font-family: var(--body); overflow: hidden; }
+.viewport { position: fixed; inset: 0; display: grid; place-items: center; padding-inline: 16px; }
+.stage { width: 1600px; height: 900px; position: absolute; top: 50%; left: 50%; transform-origin: center; flex: none; }
+.slide {
+  position: absolute; inset: 0; padding: 54px 96px 64px; display: flex; flex-direction: column; gap: 22px;
+  background:
+    linear-gradient(90deg, var(--trace) 1px, transparent 1px) 0 0 / 80px 80px,
+    linear-gradient(var(--trace) 1px, transparent 1px) 0 0 / 80px 80px,
+    var(--ink);
+  border: 1px solid var(--line);
+  opacity: 0; visibility: hidden; transition: opacity .35s ease;
+}
+.slide.on { opacity: 1; visibility: visible; }
+.slide::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 18px;
+  background: repeating-linear-gradient(-45deg, var(--gold) 0 28px, var(--ink) 28px 56px); }
+.eyebrow { font-family: var(--mono); font-size: 23px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+h1, h2 { font-family: var(--display); font-weight: 400; margin: 0; text-wrap: balance; line-height: 1.04; text-transform: uppercase; }
+h1 { font-size: 78px; }
+h2 { font-size: 58px; }
+h1 em, h2 em { font-style: normal; color: var(--gold); }
+p, li { font-size: 28px; line-height: 1.36; margin: 0; }
+.lede { font-size: 32px; color: var(--muted); max-width: 40ch; }
+.muted { color: var(--muted); }
+.gold { color: var(--gold); }
+.good { color: var(--good); }
+.bad { color: var(--bad); }
+.cyan { color: var(--cyan); }
+.small { font-size: 22px; }
+.big-q { font-family: var(--display); font-size: 70px; line-height: 1.08; text-transform: uppercase; text-wrap: balance; margin: auto 0; max-width: 24ch; }
+.big-q em { font-style: normal; color: var(--gold); }
+.plan { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 2px; }
+.plan span { font-family: var(--mono); font-size: 19px; background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--gold); padding: 7px 12px; color: var(--paper); }
+.plan strong { color: var(--gold); margin-right: 6px; }
+.cue { font-family: var(--mono); font-size: 19px; line-height: 1.3; background: rgba(255,210,31,.09); border: 1px solid rgba(255,210,31,.45); border-left: 5px solid var(--gold); padding: 8px 14px; color: var(--paper); }
+.cue strong { color: var(--gold); text-transform: uppercase; margin-right: 6px; }
+.callout { font-size: 27px; border-left: 8px solid var(--gold); padding-left: 22px; }
+.callout em { font-style: normal; color: var(--gold); }
+.title { flex-direction: row; align-items: center; gap: 48px; }
+.title .words { display: flex; flex-direction: column; gap: 20px; flex: 1; min-width: 0; }
+.title img { width: 400px; height: 400px; object-fit: cover; border-radius: 50%; border: 6px solid var(--gold); box-shadow: 0 0 80px rgba(255,210,31,.25); flex: none; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; flex: 1; min-height: 0; }
+.cols.three { grid-template-columns: 1fr 1fr 1fr; gap: 24px; }
+.panel { background: var(--panel); border: 1px solid var(--line); padding: 24px 28px; display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; }
+.panel.top { border-top: 8px solid var(--gold); }
+.panel.top-good { border-top: 8px solid var(--good); }
+.panel.top-bad { border-top: 8px solid var(--bad); }
+.panel.top-cyan { border-top: 8px solid var(--cyan); }
+.panel h3 { font-family: var(--display); font-weight: 400; font-size: 32px; margin: 0; text-transform: uppercase; color: var(--gold); }
+.panel.top-good h3 { color: var(--good); }
+.panel.top-bad h3 { color: var(--bad); }
+.panel.top-cyan h3 { color: var(--cyan); }
+.panel p, .panel li { font-size: 25px; }
+ul.tight { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 11px; }
+ul.tight li::marker { color: var(--gold); }
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; counter-reset: s; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 64px 1fr; align-items: baseline; font-size: 29px; line-height: 1.26; }
+.steps li::before { content: counter(s); font-family: var(--display); font-size: 46px; color: var(--gold); }
+.steps code, code { font-family: var(--mono); color: var(--gold); font-size: .88em; }
+.steps small { display: block; font-size: 22px; color: var(--muted); margin-top: 4px; }
+
+.btn { font: 600 21px var(--mono); background: var(--panel); color: var(--paper); border: 2px solid var(--line); padding: 10px 18px; cursor: pointer; }
+.btn:hover { border-color: var(--gold); color: var(--gold); }
+.btn.primary { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+.btn.primary:hover { color: var(--ink); filter: brightness(1.08); }
+.btn.good-btn { background: var(--good); color: var(--ink); border-color: var(--good); }
+.btn.good-btn:hover { color: var(--ink); filter: brightness(1.08); }
+.btn.bad-btn { background: rgba(255,122,107,.16); color: var(--bad); border-color: var(--bad); }
+.btn.bad-btn:hover { background: var(--bad); color: var(--ink); }
+.btn[aria-pressed=true] { background: rgba(255,210,31,.16); border-color: var(--gold); color: var(--gold); }
+.btn.good-btn[aria-pressed=true] { background: var(--good); border-color: var(--good); color: var(--ink); }
+.btn.bad-btn[aria-pressed=true] { background: var(--bad); border-color: var(--bad); color: var(--ink); }
+.btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+
+.quiz { display: flex; flex-direction: column; gap: 22px; }
+.quiz .q { font-size: 29px; font-weight: 700; }
+.quiz .opts { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+.quiz .btn { font-size: 20px; padding: 10px 16px; }
+.quiz .btn.right { background: var(--good); border-color: var(--good); color: var(--ink); }
+.quiz .btn.wrong { background: transparent; border-color: var(--bad); color: var(--bad); text-decoration: line-through; }
+
+.stat-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.stat-box { background: var(--panel); border: 1px solid var(--line); border-left: 6px solid var(--gold); padding: 14px 20px; }
+.stat-box .num { font-family: var(--display); font-size: 42px; color: var(--gold); line-height: 1; }
+.stat-box .lbl { font-family: var(--mono); font-size: 18px; color: var(--muted); margin-top: 4px; }
+
+.cmd { background: var(--ink); border: 1px solid var(--line); border-left: 5px solid var(--gold); padding: 14px 18px; font-family: var(--mono); font-size: 21px; line-height: 1.4; color: var(--paper); }
+
+/* Upgrade comparison demo */
+.code-box { background: var(--ink); border: 1px solid var(--line); padding: 12px 16px; font-family: var(--mono); font-size: 18px; line-height: 1.48; white-space: pre-wrap; color: var(--paper); }
+.code-box.bad-box { border-left: 4px solid var(--bad); }
+.code-box.good-box { border-left: 4px solid var(--good); }
+.badge-pill { display: inline-block; font-family: var(--mono); font-size: 16px; padding: 3px 10px; border: 1px solid var(--line); background: var(--ink); color: var(--muted); }
+.badge-pill.ok { border-color: var(--good); color: var(--good); background: rgba(95,211,141,.12); }
+.badge-pill.bad { border-color: var(--bad); color: var(--bad); background: rgba(255,122,107,.12); }
+.badge-pill.cyan { border-color: var(--cyan); color: var(--cyan); background: rgba(107,214,255,.12); }
+.pro-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.pro-tags span { font-family: var(--mono); font-size: 16px; padding: 4px 10px; background: rgba(95,211,141,.12); border: 1px solid rgba(95,211,141,.45); color: var(--good); }
+.bad-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.bad-tags span { font-family: var(--mono); font-size: 16px; padding: 4px 10px; background: rgba(255,122,107,.12); border: 1px solid rgba(255,122,107,.45); color: var(--bad); }
+
+/* Animated canvases */
+canvas.anim { background: var(--ink); border: 2px solid var(--line); width: 100%; height: auto; display: block; }
+.anim-panel { background: var(--panel); border: 1px solid var(--line); border-top: 8px solid var(--gold); padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+
+.slide:has(.cue) { padding: 40px 84px 48px; gap: 14px; }
+.slide:has(.cue) h2 { font-size: 50px; }
+.slide:has(.cue) .panel { padding: 18px 22px; gap: 10px; }
+
+.notes { display: none; }
+.notes-panel { position: fixed; left: 0; right: 0; bottom: 0; max-height: 46vh; overflow: auto; background: #f5f2e8; color: #07090b; border-top: 6px solid var(--gold); padding: 14px 24px 64px 24px; z-index: 4; display: none; font: 19px/1.45 var(--body); }
+body.show-notes .notes-panel { display: block; }
+.notes-panel h4 { margin: 0 0 6px; font: 600 15px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.notes-panel ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; }
+.notes-panel li { font-size: 19px; line-height: 1.45; }
+.notes-panel code { color: #07090b; background: #e4dcc0; padding: 1px 6px; font-size: 17px; }
+
+.nav { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 8px; align-items: center; z-index: 5; }
+.nav button { font: 600 15px var(--mono); background: var(--panel); color: var(--paper); border: 1px solid var(--line); padding: 8px 12px; cursor: pointer; }
+.nav button:hover { border-color: var(--gold); color: var(--gold); }
+.count { font: 15px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; padding-inline: 6px; }
+@media (prefers-reduced-motion: reduce) { .slide { transition: none; } }
+</style>
+<div class="viewport"><main class="stage" id="stage">
+
+<!-- SLIDE 1: TITLE -->
+<section class="slide title on" aria-label="Bonus lesson title">
+<aside class="notes" data-time="1 min"><ul>
+<li><strong>Say out loud:</strong> "Today's bonus superpower is how to get instant senior-developer taste — even if you just started coding last week. The trick? Tell Antigravity to search the internet for current best practices BEFORE it writes a single line of code."</li>
+<li><strong>Click / Do:</strong> Keep this title slide up while students settle in, then press <code>→</code> to jump into the warm-up question.</li>
+<li><strong>Takeaway:</strong> Searching first turns AI from a guessing machine into an open-book pro builder.</li>
+</ul></aside>
+<div class="words">
+  <div class="eyebrow">Bonus Lesson · Instant Senior-Dev Taste</div>
+  <h1>Search first, <em>build second</em>: make your AI research</h1>
+  <p class="lede">Stop letting AI guess from old memory. Tell Antigravity to look up today's best practices BEFORE writing a single line of code.</p>
+  <div class="plan">
+    <span><strong>Problem:</strong> Why guessing fails</span>
+    <span><strong>Demos:</strong> Memory vs. search</span>
+    <span><strong>Formula:</strong> 3-part research prompt</span>
+  </div>
+</div>
+<img alt="Cadott hornet mascot on a circuit board" src="/assets/hornet.jpg">
+</section>
+
+<!-- SLIDE 2: WARM-UP -->
+<section class="slide" aria-label="Warm-up">
+<aside class="notes" data-time="2 min"><ul>
+<li><strong>Say out loud:</strong> "Raise your hand if you've ever asked your AI for a cool game feature — like jumping or a menu — and it gave you something buggy, outdated, or weirdly stiff and boring."</li>
+<li><strong>Click / Do:</strong> Pause 10 seconds for hands and quick reactions from the room, then advance to Slide 3.</li>
+<li><strong>Takeaway:</strong> Mediocre first drafts usually happen because AI guessed from memory instead of checking modern best practices.</li>
+</ul></aside>
+<div class="eyebrow">Warm-up · be honest</div>
+<p class="big-q">Ever ask your AI for a cool feature and get something <em>buggy, outdated, or weirdly boring</em>?</p>
+<p class="lede">It's not because Antigravity can't build pro-level games — it's because it guessed from memory instead of checking what works best today.</p>
+</section>
+
+<!-- SLIDE 3: WHY GUESSING FROM MEMORY FAILS -->
+<section class="slide" aria-label="Why AI guessing from memory fails">
+<aside class="notes" data-time="2 min"><ul>
+<li><strong>Say out loud:</strong> "When you tell AI to 'just build it' with no search, it's taking a closed-book test. In Godot, that causes three huge headaches: old Godot 3 code that crashes in Godot 4, stiff first-draft physics, and boring generic features."</li>
+<li><strong>Click / Do:</strong> Point to each of the 3 red cards left-to-right; ask if anyone has seen a Godot 3 error like <code>KinematicBody2D</code> pop up.</li>
+<li><strong>Takeaway:</strong> Never force your AI to take a closed-book test when it can check the live internet in 10 seconds.</li>
+</ul></aside>
+<div class="eyebrow">The trap · closed-book coding</div>
+<h2>Guessing from memory = <em>old code &amp; janky feel</em></h2>
+<div class="cols three">
+  <div class="panel top-bad">
+    <h3>1. Outdated syntax</h3>
+    <ul class="tight">
+      <li>AI remembers old <strong>2021 Godot 3</strong> tutorials.</li>
+      <li>Writes <code>KinematicBody2D</code> or old <code>move_and_slide(vel)</code>.</li>
+      <li>Result: <strong>red errors</strong> right when you hit Play!</li>
+    </ul>
+  </div>
+  <div class="panel top-bad">
+    <h3>2. Janky physics</h3>
+    <ul class="tight">
+      <li>You ask for "jumping" and get bare-minimum math.</li>
+      <li>Feels stiff, floaty, or misses jumps at ledge edges.</li>
+      <li>Result: <strong>feels amateur</strong> instead of snappy.</li>
+    </ul>
+  </div>
+  <div class="panel top-bad">
+    <h3>3. Boring first drafts</h3>
+    <ul class="tight">
+      <li>AI grabs the first generic pattern it remembers.</li>
+      <li>Misses clever tricks real game devs use today.</li>
+      <li>Result: <strong>bland mechanics</strong> that you have to redo.</li>
+    </ul>
+  </div>
+</div>
+<p class="callout">Coding from memory is like taking a <em>closed-book test</em> when the entire internet is right there!</p>
+</section>
+
+<!-- SLIDE 4: INTERACTIVE DEMO #1 — GUESS MODE VS SEARCH FIRST MODE -->
+<section class="slide" aria-label="Guess mode vs search first mode animation">
+<aside class="notes" data-time="4 min"><ul>
+<li><strong>Say out loud:</strong> "Let's watch Hornet build a Godot 4 jump system two different ways. First, in Guess Mode — watch Hornet dive straight into the dusty 2021 Memory Bin and crash!"</li>
+<li><strong>Click / Do:</strong> Click <strong>Run Build!</strong> while in <strong>Guess Mode</strong> and let it crash. Then click <strong>Mode: Search First (Web + Docs)</strong> and click <strong>Run Build!</strong> again so students see Hornet visit Godot 4 Docs + Pro Patterns first.</li>
+<li><strong>Takeaway:</strong> Taking 10 seconds to search current docs and pro patterns prevents crashes and builds smooth features on the first try.</li>
+</ul></aside>
+<div class="eyebrow">Live demo · watch the difference</div>
+<h2>Guess mode vs. <em>search first mode</em></h2>
+<div class="cue"><strong>Try both modes:</strong> Click <strong>Run Build!</strong> in <em>Guess Mode</em> first — then switch to <em>Search First Mode</em> and watch Hornet check Godot 4 docs before coding!</div>
+<div class="anim-panel live">
+  <canvas class="anim" id="research-canvas" width="1380" height="430" aria-label="Animated comparison of Hornet guessing outdated 2021 code from memory and crashing versus searching Godot 4 docs and pro patterns first"></canvas>
+  <div class="row">
+    <button class="btn bad-btn" id="res-mode-guess" aria-pressed="true">Mode: Guess from Memory</button>
+    <button class="btn good-btn" id="res-mode-search" aria-pressed="false">Mode: Search First (Web + Docs)</button>
+    <button class="btn primary" id="res-go">Run Build!</button>
+    <button class="btn" id="res-reset" style="margin-left:auto">Reset</button>
+  </div>
+</div>
+</section>
+
+<!-- SLIDE 5: INSTANT SENIOR-DEV TASTE -->
+<section class="slide" aria-label="Instant senior-dev taste">
+<aside class="notes" data-time="2 min"><ul>
+<li><strong>Say out loud:</strong> "Here's the secret: pro game developers know the names of awesome tricks — like Coyote Time or ConfigFile saves — that beginners have never heard of. When you tell Antigravity to search first, it hands you those pro tricks in plain English!"</li>
+<li><strong>Click / Do:</strong> Highlight the 3 gold stat boxes at the top, then point out that the student still makes the final call as Game Director.</li>
+<li><strong>Takeaway:</strong> You don't need 10 years of coding experience to use pro patterns — you just need to ask AI to research them first.</li>
+</ul></aside>
+<div class="eyebrow">The superpower · instant senior-dev taste</div>
+<h2>Build like a pro — <em>even on your first game</em></h2>
+<div class="stat-strip">
+  <div class="stat-box"><div class="num">Open Book</div><div class="lbl">AI reads today's Godot 4 docs</div></div>
+  <div class="stat-box"><div class="num">3 Options</div><div class="lbl">Compare real pro patterns first</div></div>
+  <div class="stat-box"><div class="num">You Pick</div><div class="lbl">You stay the Game Director</div></div>
+</div>
+<div class="cols">
+  <div class="panel top-cyan">
+    <h3>You don't know what you don't know</h3>
+    <ul class="tight">
+      <li>Real games use secret tricks like <strong>Coyote Time</strong>, <strong>Jump Buffering</strong>, and <strong>Screen Shake</strong>.</li>
+      <li>You can't ask for them by name if you've never heard of them!</li>
+    </ul>
+  </div>
+  <div class="panel top-good">
+    <h3>Search brings pro taste to you</h3>
+    <ul class="tight">
+      <li>Antigravity checks current docs, indie dev tips, and Godot 4 patterns.</li>
+      <li>It explains the best ideas in <strong>plain English</strong> before touching your code.</li>
+    </ul>
+  </div>
+</div>
+<p class="callout">Research first gives you <em>instant senior-dev taste</em> — without memorizing a single textbook.</p>
+</section>
+
+<!-- SLIDE 6: THE 3-PART RESEARCH PROMPT FORMULA -->
+<section class="slide" aria-label="The 3-part research prompt formula">
+<aside class="notes" data-time="3 min"><ul>
+<li><strong>Say out loud:</strong> "Here is the exact 3-part recipe you can use every single time you start a new feature. Notice part 3: tell Antigravity to WAIT for your pick! That stops it from rushing off and coding the wrong thing."</li>
+<li><strong>Click / Do:</strong> Read the 3 numbered steps, then read the gold-bordered prompt template at the bottom out loud so students hear how natural it sounds.</li>
+<li><strong>Takeaway:</strong> Search best practices → Give 3 options with pros/cons → Recommend one and wait for my pick.</li>
+</ul></aside>
+<div class="eyebrow">Copy this formula · before you build</div>
+<h2>The <em>3-part</em> research prompt</h2>
+<ol class="steps">
+  <li><div><strong>Search for current best practices first.</strong><small>Tell Antigravity to check today's Godot 4 docs &amp; pro patterns — <em>no code yet!</em></small></div></li>
+  <li><div><strong>Give me 3 options with pros &amp; cons.</strong><small>Ask for plain-English trade-offs (e.g., simplest vs. most fun vs. easiest to expand).</small></div></li>
+  <li><div><strong>Recommend the best one for my game and wait for my pick.</strong><small>You choose the winner as Game Director — THEN Antigravity writes clean code.</small></div></li>
+</ol>
+<div class="cmd"><span class="gold">Prompt template:</span> "Before writing any code, search the web for current Godot 4 best practices for [my feature]. Give me 3 options with pros and cons, recommend the best one for my game, and wait for me to pick."</div>
+</section>
+
+<!-- SLIDE 7: INTERACTIVE DEMO #2 — PICK YOUR UPGRADE -->
+<section class="slide" aria-label="Pick your upgrade interactive comparison">
+<aside class="notes" data-time="4 min"><ul>
+<li><strong>Say out loud:</strong> "Let's see what this actually looks like on real club game goals! Pick one — say, Smooth Platformer Jumping — and look at the difference between a blind Memory Guess on the left and Search First on the right."</li>
+<li><strong>Click / Do:</strong> Let students call out which button to click next (<strong>Smooth platformer jumping</strong>, <strong>Save high scores</strong>, <strong>Cool menu UI</strong>, <strong>Smart enemy chase AI</strong>) and read the green "Pro Trick Discovered" callout at the bottom for each one.</li>
+<li><strong>Takeaway:</strong> Searching first surfaces real Godot 4 features (Coyote Time, ConfigFile, Theme UI, NavigationAgent2D) that make student games feel 10× more polished.</li>
+</ul></aside>
+<div class="eyebrow">Interactive comparison · pick a student goal</div>
+<h2>Pick your upgrade: <em>guess</em> vs. <em>search first</em></h2>
+<div class="cue"><strong>Click a goal below:</strong> Compare what a blind <em>Memory Guess</em> builds vs. what <em>Search Best Practices First</em> discovers in Godot 4!</div>
+<div class="row live" id="goal-tabs">
+  <button class="btn" data-goal="jump" aria-pressed="true">Smooth platformer jumping</button>
+  <button class="btn" data-goal="save" aria-pressed="false">Save high scores</button>
+  <button class="btn" data-goal="ui" aria-pressed="false">Cool menu UI</button>
+  <button class="btn" data-goal="enemy" aria-pressed="false">Smart enemy chase AI</button>
+</div>
+<div class="cols live">
+  <div class="panel top-bad">
+    <div class="row" style="justify-content:space-between">
+      <h3 style="font-size:26px">Memory Guess (No Search)</h3>
+      <span class="badge-pill bad" id="cmp-bad-badge">outdated / stiff</span>
+    </div>
+    <p id="cmp-bad-desc" style="font-size:23px"></p>
+    <div class="code-box bad-box" id="cmp-bad-code"></div>
+    <div class="bad-tags" id="cmp-bad-tags"></div>
+  </div>
+  <div class="panel top-good">
+    <div class="row" style="justify-content:space-between">
+      <h3 style="font-size:26px">Search Best Practices First</h3>
+      <span class="badge-pill ok" id="cmp-good-badge">Godot 4 pro pattern</span>
+    </div>
+    <p id="cmp-good-desc" style="font-size:23px"></p>
+    <div class="code-box good-box" id="cmp-good-code"></div>
+    <div class="pro-tags" id="cmp-good-tags"></div>
+  </div>
+</div>
+<p class="callout" id="cmp-takeaway" style="font-size:24px"></p>
+</section>
+
+<!-- SLIDE 8: PLAYBOOK — WHEN TO SEARCH VS SKIP -->
+<section class="slide" aria-label="Research playbook">
+<aside class="notes" data-time="2 min"><ul>
+<li><strong>Say out loud:</strong> "Do you have to search the internet for every tiny change? Nope! Use this quick rule: if it's a brand-new system or something that affects how your game feels, search first. If it's a tiny color or speed tweak, just build it."</li>
+<li><strong>Click / Do:</strong> Gesture to the green column (Search First) vs. the gold column (Skip the Search), then read the golden rule at the bottom.</li>
+<li><strong>Takeaway:</strong> Search for new systems and game feel; skip search for quick tweaks so you stay in flow.</li>
+</ul></aside>
+<div class="eyebrow">Game director playbook · smart habits</div>
+<h2>When to <em>search first</em> (and when to skip it)</h2>
+<div class="cols">
+  <div class="panel top-good">
+    <h3>Great things to research first</h3>
+    <ul class="tight">
+      <li><strong>New Godot 4 systems:</strong> saving high scores, audio, shaders, tilemaps, multiplayer.</li>
+      <li><strong>"Game feel" &amp; polish:</strong> smooth jumping, camera shake, juicy menus, enemy AI.</li>
+      <li><strong>Anything brand new to you:</strong> when you want 3 creative options before picking!</li>
+    </ul>
+    <p class="small good" style="margin-top:auto">30 seconds of searching saves 30 minutes of fixing bugs!</p>
+  </div>
+  <div class="panel top">
+    <h3>No search needed — just build</h3>
+    <ul class="tight">
+      <li><strong>Tiny tweaks:</strong> "make the player 10% faster" or "change the button to gold."</li>
+      <li><strong>Quick fixes:</strong> fixing a typo, renaming a score label, nudging a sprite left.</li>
+      <li><strong>Repeating what works:</strong> adding Level 3 using the exact same setup as Level 2.</li>
+    </ul>
+    <p class="small muted" style="margin-top:auto">Keep tiny edits fast so you stay in creative flow.</p>
+  </div>
+</div>
+<p class="callout">Rule of thumb: <em>New system or game feel? Search first. Tiny tweak? Just build!</em></p>
+</section>
+
+<!-- SLIDE 9: QUIZ — DID IT STICK? -->
+<section class="slide" aria-label="Did it stick quiz">
+<aside class="notes" data-time="2 min"><ul>
+<li><strong>Say out loud:</strong> "Quick 3-question check! Shout out A, B, or C for each one and I'll click your vote."</li>
+<li><strong>Click / Do:</strong> Read each question aloud, take a room vote, and click the chosen button (correct answers turn green: 1-B, 2-B, 3-B).</li>
+<li><strong>Takeaway:</strong> Students remember why memory fails, the 3-part prompt formula, and when to search first.</li>
+</ul></aside>
+<div class="eyebrow">Quick check · vote, then click</div>
+<h2>Did it stick?</h2>
+<div class="quiz live">
+  <div>
+    <div class="q">1. Why can AI "guessing from memory" break your Godot 4 game?</div>
+    <div class="opts">
+      <button class="btn" data-ok="0">It forgets how to type fast</button>
+      <button class="btn" data-ok="1">It may pull outdated Godot 3 syntax or stiff first-draft mechanics</button>
+      <button class="btn" data-ok="0">Godot 4 deletes scripts unless you search Google</button>
+    </div>
+  </div>
+  <div>
+    <div class="q">2. What are the 3 parts of the Research Prompt formula?</div>
+    <div class="opts">
+      <button class="btn" data-ok="0">Code fast, skip testing, ship immediately</button>
+      <button class="btn" data-ok="1">Search best practices, give 3 options with pros/cons, recommend one &amp; wait for my pick</button>
+      <button class="btn" data-ok="0">Copy a random 2019 script, paste it in, hope it runs</button>
+    </div>
+  </div>
+  <div>
+    <div class="q">3. Which task is the BEST time to tell Antigravity to search first?</div>
+    <div class="opts">
+      <button class="btn" data-ok="0">Changing a title's color from white to yellow</button>
+      <button class="btn" data-ok="1">Adding smooth platformer jumping or a high-score save system in Godot 4</button>
+      <button class="btn" data-ok="0">Fixing a single spelling mistake in a menu</button>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- SLIDE 10: TODAY'S 5-MINUTE MISSION -->
+<section class="slide" aria-label="Today's 5-minute mission">
+<aside class="notes" data-time="5 min"><ul>
+<li><strong>Say out loud:</strong> "Open your laptops! Your 5-minute mission right now is to pick ONE feature in your game, send the 3-part Research Prompt, read the 3 options Antigravity finds, and pick your favorite before it writes any code."</li>
+<li><strong>Click / Do:</strong> Leave this slide on screen as a reference while walking the room. Celebrate the first student who discovers a cool pro trick (like Coyote Time or ConfigFile) and shows their neighbor!</li>
+<li><strong>Takeaway:</strong> Every student practices "Search First, Build Second" on their own game today.</li>
+</ul></aside>
+<div class="eyebrow">Today's 5-minute mission · try it right now</div>
+<h2>Mission: <em>research one upgrade</em> before coding</h2>
+<ol class="steps">
+  <li><div><strong>Pick 1 feature to upgrade in your game.</strong><small>Example: smoother jumping, saving high scores, a nicer pause menu, or smarter enemies.</small></div></li>
+  <li><div><strong>Send the 3-part Research Prompt (no code yet!).</strong><small><code>"Before writing code, search current Godot 4 best practices for [feature]. Give me 3 options with pros/cons, recommend the best one, and wait for my pick."</code></small></div></li>
+  <li><div><strong>Read the 3 options and pick your favorite.</strong><small>Spot a pro game-dev trick you didn't know existed — then tell Antigravity which one to build!</small></div></li>
+  <li><div><strong>Playtest and show a neighbor!</strong><small>Compare how your game feels now vs. a plain first-draft guess.</small></div></li>
+</ol>
+</section>
+
+</main></div>
+<div class="notes-panel" id="notes-panel"></div>
+
+<div class="nav">
+  <button id="prev" aria-label="Previous slide">←</button>
+  <span class="count" id="count"></span>
+  <button id="next" aria-label="Next slide">→</button>
+  <button id="notes-btn" title="Show teacher notes (N)">Notes</button>
+  <button id="notes-win" title="Open notes in a second window">Notes window</button>
+  <button id="full">Full screen</button>
+</div>
+
+<script>
+(() => {
+  const stage = document.getElementById('stage');
+  const slides = [...stage.querySelectorAll('.slide')];
+  const count = document.getElementById('count');
+  let i = 0;
+  const fromHash = () => {
+    const n = parseInt((location.hash.match(/^#s(\d+)$/) || [])[1], 10);
+    return Number.isFinite(n) && n >= 1 && n <= slides.length ? n - 1 : 0;
+  };
+  const show = n => {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('on', k === i));
+    count.textContent = `${i + 1} / ${slides.length}`;
+    try { history.replaceState(null, '', `#s${i + 1}`); } catch (e) {}
+    renderNotes();
+  };
+  let notesWin = null;
+  const notesHtml = () => {
+    const n = slides[i].querySelector('.notes');
+    const head = `Slide ${i + 1} of ${slides.length} · ${slides[i].getAttribute('aria-label')}${n?.dataset.time ? ' · ' + n.dataset.time : ''}`;
+    return `<h4>${head}</h4>${n ? n.innerHTML : '<p>No notes for this slide.</p>'}`;
+  };
+  const renderNotes = () => {
+    document.getElementById('notes-panel').innerHTML = notesHtml();
+    if (notesWin && !notesWin.closed) notesWin.document.getElementById('n').innerHTML = notesHtml();
+  };
+  document.getElementById('notes-btn').onclick = () => document.body.classList.toggle('show-notes');
+  document.getElementById('notes-win').onclick = () => {
+    notesWin = window.open('', 'deck-notes', 'width=720,height=820');
+    if (!notesWin) return;
+    notesWin.document.title = 'Teacher notes';
+    notesWin.document.body.innerHTML = '<style>body{font:22px/1.5 system-ui,sans-serif;margin:24px;background:#f5f2e8;color:#07090b}h4{font:600 16px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.08em}li{margin-bottom:10px}code{background:#e4dcc0;padding:1px 6px}</style><div id="n"></div>';
+    renderNotes();
+  };
+  const fit = () => {
+    const pad = document.fullscreenElement ? 0 : 32;
+    const s = Math.min((innerWidth - pad) / 1600, (innerHeight - pad) / 900);
+    stage.style.transform = `translate(-50%, -50%) scale(${s})`;
+  };
+  document.addEventListener('fullscreenchange', fit);
+  const typing = e => e.target.closest('input, textarea');
+  addEventListener('resize', fit);
+  addEventListener('keydown', e => {
+    if (typing(e) || e.target.closest('select')) return;
+    const onButton = e.target.closest('button, summary, a, select');
+    if (['ArrowRight', 'PageDown'].includes(e.key) || (!onButton && [' ', 'Enter'].includes(e.key))) { e.preventDefault(); show(i + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+    if (e.key.toLowerCase() === 'n') document.body.classList.toggle('show-notes');
+    if (e.key === 'Home') show(0);
+    if (e.key === 'End') show(slides.length - 1);
+  });
+  stage.addEventListener('click', e => {
+    if (e.target.closest('.live, a, details')) return;
+    const r = stage.getBoundingClientRect();
+    show(e.clientX < r.left + r.width / 3 ? i - 1 : i + 1);
+  });
+  document.getElementById('prev').onclick = () => show(i - 1);
+  document.getElementById('next').onclick = () => show(i + 1);
+  document.getElementById('full').onclick = () => {
+    (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch?.(() => {});
+  };
+  fit();
+  show(fromHash());
+})();
+
+const $ = id => document.getElementById(id);
+const slideOn = el => el.closest('.slide').classList.contains('on');
+const animate = (el, frame) => {
+  let last = performance.now();
+  const loop = () => {
+    const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (slideOn(el) && !document.hidden) frame(dt);
+    requestAnimationFrame(loop);
+  };
+  loop();
+};
+
+// Shared Cadott Hornet helper renderer
+function drawHornet(ctx, cx, cy, u, face, mood, t, tint) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(face < 0 ? -u : u, u);
+  const flap = Math.sin(t * (mood === 'sweat' ? 28 : 18)) * 0.28;
+  ctx.fillStyle = 'rgba(245,242,232,.85)';
+  ctx.save(); ctx.translate(-6, -12); ctx.rotate(-0.4 + flap);
+  ctx.beginPath(); ctx.ellipse(0, -5, 14, 7, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.translate(6, -12); ctx.rotate(0.3 - flap);
+  ctx.beginPath(); ctx.ellipse(0, -5, 12, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  ctx.fillStyle = tint || '#ffd21f';
+  ctx.beginPath(); ctx.moveTo(-22, -5); ctx.lineTo(-34, 0); ctx.lineTo(-22, 5); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(-22, -11, 36, 22, 9); ctx.fill();
+  ctx.fillStyle = '#07090b';
+  [-14, -5, 4].forEach(x => ctx.fillRect(x, -11, 5, 22));
+  ctx.fillStyle = '#f5a800';
+  ctx.beginPath(); ctx.roundRect(12, -10, 15, 20, 6); ctx.fill();
+  if (mood === 'dizzy') {
+    ctx.strokeStyle = '#07090b'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(18, -6); ctx.lineTo(24, 0); ctx.moveTo(24, -6); ctx.lineTo(18, 0); ctx.stroke();
+  } else if (mood === 'sweat') {
+    ctx.fillStyle = '#f5f2e8'; ctx.beginPath(); ctx.arc(21, -3, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#07090b'; ctx.beginPath(); ctx.arc(22, -3, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#07090b'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(16, -8); ctx.lineTo(25, -6); ctx.stroke();
+  } else {
+    ctx.fillStyle = '#07090b'; ctx.fillRect(19, -5, 4, 4);
+    ctx.strokeStyle = '#07090b'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.arc(21, 1, 4, 0.2, Math.PI - 0.3); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// =============================================================
+// SLIDE 4: GUESSING FROM MEMORY vs. RESEARCH FIRST ANIMATION
+// =============================================================
+(() => {
+  const cv = $('research-canvas'), ctx = cv.getContext('2d');
+  const W = 1380, H = 430;
+  let mode = 'guess'; // 'guess' | 'search'
+  let state = 'idle'; // 'idle' | 'running' | 'crashed' | 'done'
+  let t = 0, runT = 0, shake = 0, sparks = [];
+
+  function spawn(x, y, text, color) {
+    sparks.push({ x, y, vx: (Math.random() - .5) * 190, vy: -85 - Math.random() * 110, text, color, life: 1.4, max: 1.4 });
+  }
+
+  function reset() {
+    state = 'idle';
+    runT = 0;
+    shake = 0;
+    sparks = [];
+  }
+
+  function launch() {
+    reset();
+    state = 'running';
+  }
+
+  function setMode(m) {
+    mode = m;
+    $('res-mode-guess').setAttribute('aria-pressed', String(m === 'guess'));
+    $('res-mode-search').setAttribute('aria-pressed', String(m === 'search'));
+    reset();
+  }
+
+  function drawCard(x, y, w, h, title, sub, accent, line1, line2, lineColor, prog) {
+    ctx.fillStyle = '#12161a';
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, 10); ctx.fill(); ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = accent;
+    ctx.font = '700 20px "JetBrains Mono", monospace';
+    ctx.fillText(title, x + w / 2, y + 34);
+
+    ctx.fillStyle = '#a8b0b8';
+    ctx.font = '600 15px "JetBrains Mono", monospace';
+    ctx.fillText(sub, x + w / 2, y + 58);
+
+    ctx.fillStyle = '#07090b';
+    ctx.strokeStyle = '#2a3037';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(x + 20, y + 74, w - 40, 74, 6); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = lineColor;
+    ctx.font = '700 17px "JetBrains Mono", monospace';
+    ctx.fillText(line1, x + w / 2, y + 104);
+    ctx.fillStyle = '#a8b0b8';
+    ctx.font = '600 14px "JetBrains Mono", monospace';
+    ctx.fillText(line2, x + w / 2, y + 130);
+
+    if (prog !== null) {
+      const bx = x + 20, by = y + h - 28, bw = w - 40, bh = 12;
+      ctx.fillStyle = '#07090b'; ctx.fillRect(bx, by, bw, bh);
+      ctx.fillStyle = accent; ctx.fillRect(bx, by, bw * Math.max(0, Math.min(1, prog)), bh);
+      ctx.strokeStyle = '#2a3037'; ctx.lineWidth = 1.5; ctx.strokeRect(bx, by, bw, bh);
+    }
+  }
+
+  function lerp(a, b, p) { return a + (b - a) * Math.max(0, Math.min(1, p)); }
+
+  function frame(dt) {
+    t += dt;
+    shake = Math.max(0, shake - dt * 10);
+
+    if (state === 'running') {
+      runT += dt;
+      if (mode === 'guess' && runT >= 2.1) {
+        state = 'crashed';
+        shake = 1.0;
+        const msgs = ['GODOT 3 SYNTAX!', 'PARSE ERROR!', 'JANKY JUMP!', 'OUTDATED 2021!', 'CRASH!'];
+        for (let k = 0; k < 14; k++) {
+          spawn(1090, 210, msgs[k % msgs.length], k % 2 ? '#ff7a6b' : '#ffd21f');
+        }
+      } else if (mode === 'search' && runT >= 3.2) {
+        state = 'done';
+        const msgs = ['GODOT 4 CLEAN!', 'COYOTE TIME!', 'JUMP BUFFER!', 'SMOOTH FEEL!'];
+        for (let k = 0; k < 10; k++) {
+          spawn(1090, 200, msgs[k % msgs.length], k % 2 ? '#5fd38d' : '#6bd6ff');
+        }
+      }
+    }
+
+    ctx.save();
+    if (shake > 0) ctx.translate((Math.random() - .5) * 16 * shake, (Math.random() - .5) * 16 * shake);
+    ctx.fillStyle = '#07090b';
+    ctx.fillRect(0, 0, W, H);
+
+    // Top status banner
+    ctx.textAlign = 'center';
+    ctx.font = '700 23px "JetBrains Mono", monospace';
+    if (mode === 'guess') {
+      ctx.fillStyle = state === 'crashed' ? '#ff7a6b' : '#ffd21f';
+      ctx.fillText(
+        state === 'crashed'
+          ? 'CRASH! Old 2021 Godot 3 syntax broke your Godot 4 game!'
+          : 'GUESS MODE: Hornet grabs dusty code from memory without checking',
+        W / 2, 40
+      );
+    } else {
+      ctx.fillStyle = state === 'done' ? '#5fd38d' : '#6bd6ff';
+      ctx.fillText(
+        state === 'done'
+          ? 'SMOOTH BUILD! Current Godot 4 docs + Coyote Time worked on the first try!'
+          : 'SEARCH FIRST MODE: Hornet checks live Godot 4 docs & pro patterns first',
+        W / 2, 40
+      );
+    }
+
+    // Left card: Student Prompt
+    drawCard(
+      46, 118, 300, 186,
+      'STUDENT PROMPT',
+      'What you asked for',
+      '#ffd21f',
+      '"Add smooth jumping"',
+      mode === 'guess' ? '(No search requested)' : '+ "Search Godot 4 first!"',
+      mode === 'guess' ? '#ffd21f' : '#5fd38d',
+      null
+    );
+
+    // Middle card: Memory Bin OR Live Web + Docs
+    if (mode === 'guess') {
+      const grabbing = state === 'running' && runT > 0.45 && runT < 1.3;
+      drawCard(
+        470, 118, 370, 186,
+        'DUSTY 2021 MEMORY BIN',
+        'Closed-book guessing',
+        '#ff7a6b',
+        grabbing ? 'Grabbing old snippet...' : 'KinematicBody2D (Godot 3)',
+        'move_and_slide(vel) · no polish',
+        '#ff7a6b',
+        null
+      );
+    } else {
+      const scanning = state === 'running' && runT > 0.4 && runT < 1.9;
+      const found = (state === 'running' && runT >= 1.9) || state === 'done';
+      drawCard(
+        470, 118, 370, 186,
+        'LIVE WEB + GODOT 4 DOCS',
+        'Pro game-dev patterns',
+        '#6bd6ff',
+        found ? 'Found: CharacterBody2D ✓' : scanning ? 'Scanning Godot 4.x docs...' : 'Ready to search web',
+        found ? '+ Coyote Time + Jump Buffer' : 'Checks current API & best feel',
+        found ? '#5fd38d' : '#6bd6ff',
+        null
+      );
+      // Animated scan ring while searching
+      if (scanning) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(107,214,255,.55)';
+        ctx.lineWidth = 3;
+        const r = 20 + ((t * 90) % 70);
+        ctx.beginPath(); ctx.arc(655, 210, r, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // Right card: Your Godot 4 Game
+    let gameAccent = '#a8b0b8', gLine1 = 'player.gd (waiting)', gLine2 = 'Godot 4.x project', gCol = '#f5f2e8', gProg = 0;
+    if (mode === 'guess') {
+      if (state === 'running' && runT > 1.35) {
+        gProg = (runT - 1.35) / 0.85 * 0.65;
+        gameAccent = '#ffd21f'; gLine1 = 'Pasting 2021 code...'; gLine2 = 'Warning: deprecated API!'; gCol = '#ffd21f';
+      } else if (state === 'crashed') {
+        gProg = 0.42;
+        gameAccent = '#ff7a6b'; gLine1 = 'BUILD FAILED! (3 Errors)'; gLine2 = 'KinematicBody2D not found'; gCol = '#ff7a6b';
+      }
+    } else {
+      if (state === 'running' && runT > 2.0) {
+        gProg = (runT - 2.0) / 1.2;
+        gameAccent = '#6bd6ff'; gLine1 = 'Writing Godot 4 jump...'; gLine2 = 'Adding Coyote Time & Buffer'; gCol = '#6bd6ff';
+      } else if (state === 'done') {
+        gProg = 1;
+        gameAccent = '#5fd38d'; gLine1 = 'PLAYABLE & BUTTER SMOOTH!'; gLine2 = '0 errors · pro platformer feel'; gCol = '#5fd38d';
+      }
+    }
+    drawCard(960, 118, 374, 210, 'YOUR GODOT 4 GAME', 'player.gd', gameAccent, gLine1, gLine2, gCol, gProg);
+
+    // Connector arrows
+    ctx.strokeStyle = '#2a3037'; ctx.lineWidth = 3; ctx.setLineDash([7, 7]);
+    ctx.beginPath(); ctx.moveTo(350, 210); ctx.lineTo(464, 210); ctx.moveTo(844, 210); ctx.lineTo(954, 210); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Hornet flight path & carrying badge
+    let hx = 196, hy = 358, mood = 'happy', tint = '#ffd21f', carry = '';
+    if (mode === 'guess') {
+      if (state === 'running') {
+        if (runT < 0.8) {
+          hx = lerp(196, 655, runT / 0.8);
+          mood = 'sweat';
+        } else if (runT < 1.2) {
+          hx = 655;
+          mood = 'sweat';
+          carry = '2021 code';
+        } else {
+          hx = lerp(655, 1080, (runT - 1.2) / 0.9);
+          mood = 'sweat';
+          carry = '2021 code';
+        }
+      } else if (state === 'crashed') {
+        hx = 1040;
+        mood = 'dizzy';
+        tint = '#ff7a6b';
+      }
+    } else {
+      tint = '#6bd6ff';
+      if (state === 'running') {
+        if (runT < 0.7) {
+          hx = lerp(196, 655, runT / 0.7);
+        } else if (runT < 2.0) {
+          hx = 655 + Math.sin(t * 7) * 35;
+          carry = 'Reading docs...';
+        } else {
+          hx = lerp(655, 1110, (runT - 2.0) / 1.2);
+          carry = 'Godot 4 + Coyote Time';
+          tint = '#5fd38d';
+        }
+      } else if (state === 'done') {
+        hx = 1145;
+        tint = '#5fd38d';
+      }
+    }
+
+    drawHornet(ctx, hx, hy + Math.sin(t * 8) * 5, 1.35, 1, mood, t, tint);
+    if (carry) {
+      ctx.font = '700 16px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = mode === 'guess' ? '#ff7a6b' : '#5fd38d';
+      ctx.fillText(carry, hx, hy + 42);
+    }
+
+    // Sparks
+    sparks = sparks.filter(s => s.life > 0);
+    for (const s of sparks) {
+      s.life -= dt;
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.vy += 220 * dt;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, s.life / s.max);
+      ctx.fillStyle = s.color;
+      ctx.font = '700 19px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(s.text, s.x, s.y);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  $('res-mode-guess').onclick = () => setMode('guess');
+  $('res-mode-search').onclick = () => setMode('search');
+  $('res-go').onclick = launch;
+  $('res-reset').onclick = reset;
+
+  frame(0);
+  animate(cv, frame);
+})();
+
+// =============================================================
+// SLIDE 7: PICK YOUR UPGRADE INTERACTIVE COMPARISON
+// =============================================================
+(() => {
+  const DATA = {
+    jump: {
+      badBadge: 'stiff & unforgiving',
+      badDesc: 'Basic jump that only works if you press Space on the exact pixel before a ledge.',
+      badCode: 'if is_on_floor() and Input.is_action_just_pressed("jump"):\n    velocity.y = -400\n# Feels rigid — misses jumps near edges!',
+      badTags: ['No ledge forgiveness', 'Fixed jump height', 'Feels frustrating'],
+      goodBadge: 'Godot 4 pro feel',
+      goodDesc: 'Search finds indie platformer secrets: Coyote Time, Jump Buffering & variable jump height.',
+      goodCode: '# CharacterBody2D (Godot 4)\nif coyote_timer > 0 and jump_buffer > 0:\n    velocity.y = JUMP_VELOCITY\nif Input.is_action_just_released("jump"):\n    velocity.y *= 0.5 # short hop!',
+      goodTags: ['Coyote Time (0.12s)', 'Jump Buffering', 'Variable Hop Height'],
+      takeaway: 'Pro trick discovered: <em>Coyote Time + Jump Buffering</em> — the exact secret behind Celeste and Mario!'
+    },
+    save: {
+      badBadge: 'Godot 3 crash!',
+      badDesc: 'Memory guess pulls old Godot 3 File.new() code that crashes immediately in Godot 4.',
+      badCode: 'var f = File.new() # ERROR in Godot 4!\nf.open("user://score.txt", File.WRITE)\nf.store_line(str(high_score))',
+      badTags: ['Godot 3 syntax crash', 'Fragile plain text', 'Hard to add stats'],
+      goodBadge: 'Godot 4 ConfigFile',
+      goodDesc: 'Search finds Godot 4 ConfigFile — clean, crash-proof, and easy to save scores, levels & settings.',
+      goodCode: 'var cfg = ConfigFile.new()\ncfg.set_value("stats", "high_score", score)\ncfg.save("user://save.cfg") # Built into Godot 4!',
+      goodTags: ['Zero Godot 4 errors', 'Clean user:// path', 'Easy to add settings'],
+      takeaway: 'Pro trick discovered: <em>Godot 4 ConfigFile</em> — 3 lines of clean code with zero broken Godot 3 syntax!'
+    },
+    ui: {
+      badBadge: 'breaks on resize',
+      badDesc: 'Hardcodes pixel positions for every button — overlaps when you go full screen!',
+      badCode: '$PlayBtn.position = Vector2(420, 310)\n$QuitBtn.position = Vector2(420, 390)\n# Looks crooked on bigger screens!',
+      badTags: ['Breaks in full screen', 'Ugly gray default', 'No keyboard nav'],
+      goodBadge: 'Containers + Theme',
+      goodDesc: 'Search finds Godot 4 VBoxContainer + custom Theme + hover scale tweens for pro menus.',
+      goodCode: '# CenterContainer -> VBoxContainer + Theme\nbtn.grab_focus() # Works with arrow keys!\ncreate_tween().tween_property(btn, "scale", Vector2(1.06, 1.06), 0.1)',
+      goodTags: ['Auto-centers any screen', 'Custom Theme style', 'Smooth hover tween'],
+      takeaway: 'Pro trick discovered: <em>Containers + Theme + Tweens</em> — menus that look like a real Steam game!'
+    },
+    enemy: {
+      badBadge: 'gets stuck on walls',
+      badDesc: 'Moves in a straight line toward the player and immediately gets wedged behind the first wall.',
+      badCode: 'var dir = (player.position - position).normalized()\nvelocity = dir * speed\n# Walks face-first into every corner!',
+      badTags: ['Stuck on every wall', 'No line-of-sight', 'Zero patrol state'],
+      goodBadge: 'NavigationAgent2D',
+      goodDesc: 'Search finds Godot 4 NavigationAgent2D + simple State Machine (Patrol → Chase → Attack).',
+      goodCode: '# NavigationAgent2D (Godot 4)\nnav.target_position = player.global_position\nvar next = nav.get_next_path_position()\nvelocity = global_position.direction_to(next) * speed',
+      goodTags: ['Paths around walls', 'Patrol/Chase states', 'Built into Godot 4'],
+      takeaway: 'Pro trick discovered: <em>NavigationAgent2D</em> — smart pathfinding around walls without writing hard math!'
+    }
+  };
+
+  function selectGoal(key) {
+    const d = DATA[key];
+    if (!d) return;
+    document.querySelectorAll('#goal-tabs .btn').forEach(b => {
+      b.setAttribute('aria-pressed', String(b.dataset.goal === key));
+    });
+    $('cmp-bad-badge').textContent = d.badBadge;
+    $('cmp-bad-desc').textContent = d.badDesc;
+    $('cmp-bad-code').textContent = d.badCode;
+    $('cmp-bad-tags').innerHTML = d.badTags.map(t => `<span>${t}</span>`).join('');
+    $('cmp-good-badge').textContent = d.goodBadge;
+    $('cmp-good-desc').textContent = d.goodDesc;
+    $('cmp-good-code').textContent = d.goodCode;
+    $('cmp-good-tags').innerHTML = d.goodTags.map(t => `<span>${t}</span>`).join('');
+    $('cmp-takeaway').innerHTML = d.takeaway;
+  }
+
+  document.querySelectorAll('#goal-tabs .btn').forEach(b => {
+    b.onclick = () => selectGoal(b.dataset.goal);
+  });
+  selectGoal('jump');
+})();
+
+document.querySelectorAll('.quiz .btn').forEach(b => b.onclick = () => b.classList.add(b.dataset.ok === '1' ? 'right' : 'wrong'));
+</script>
+</html>

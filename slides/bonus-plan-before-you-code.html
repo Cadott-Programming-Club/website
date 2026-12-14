@@ -1,0 +1,970 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bonus: Interview Me First — Plan Before You Code</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Graduate&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root {
+  --ink: #07090b;
+  --panel: #12161a;
+  --line: #2a3037;
+  --gold: #ffd21f;
+  --paper: #f5f2e8;
+  --muted: #a8b0b8;
+  --good: #5fd38d;
+  --bad: #ff7a6b;
+  --cyan: #6bd6ff;
+  --purple: #c59bff;
+  --trace: rgba(255, 210, 31, .14);
+  --display: "Graduate", "Rockwell Extra Bold", Georgia, serif;
+  --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--ink); color: var(--paper); font-family: var(--body); overflow: hidden; }
+.viewport { position: fixed; inset: 0; display: grid; place-items: center; padding-inline: 16px; }
+.stage { width: 1600px; height: 900px; position: absolute; top: 50%; left: 50%; transform-origin: center; flex: none; }
+.slide {
+  position: absolute; inset: 0; padding: 54px 96px 64px; display: flex; flex-direction: column; gap: 22px;
+  background:
+    linear-gradient(90deg, var(--trace) 1px, transparent 1px) 0 0 / 80px 80px,
+    linear-gradient(var(--trace) 1px, transparent 1px) 0 0 / 80px 80px,
+    var(--ink);
+  border: 1px solid var(--line);
+  opacity: 0; visibility: hidden; transition: opacity .35s ease;
+}
+.slide.on { opacity: 1; visibility: visible; }
+.slide::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 18px;
+  background: repeating-linear-gradient(-45deg, var(--gold) 0 28px, var(--ink) 28px 56px); }
+.eyebrow { font-family: var(--mono); font-size: 23px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+h1, h2 { font-family: var(--display); font-weight: 400; margin: 0; text-wrap: balance; line-height: 1.04; text-transform: uppercase; }
+h1 { font-size: 80px; }
+h2 { font-size: 60px; }
+h1 em, h2 em { font-style: normal; color: var(--gold); }
+p, li { font-size: 29px; line-height: 1.36; margin: 0; }
+.lede { font-size: 33px; color: var(--muted); max-width: 38ch; }
+.muted { color: var(--muted); }
+.gold { color: var(--gold); }
+.good { color: var(--good); }
+.bad { color: var(--bad); }
+.cyan { color: var(--cyan); }
+.small { font-size: 23px; }
+.big-q { font-family: var(--display); font-size: 72px; line-height: 1.08; text-transform: uppercase; text-wrap: balance; margin: auto 0; max-width: 24ch; }
+.big-q em { font-style: normal; color: var(--gold); }
+.plan { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 2px; }
+.plan span { font-family: var(--mono); font-size: 19px; background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--gold); padding: 7px 12px; color: var(--paper); }
+.plan strong { color: var(--gold); margin-right: 6px; }
+.cue { font-family: var(--mono); font-size: 19px; line-height: 1.3; background: rgba(255,210,31,.09); border: 1px solid rgba(255,210,31,.45); border-left: 5px solid var(--gold); padding: 8px 14px; color: var(--paper); }
+.cue strong { color: var(--gold); text-transform: uppercase; margin-right: 6px; }
+.callout { font-size: 28px; border-left: 8px solid var(--gold); padding-left: 22px; }
+.callout em { font-style: normal; color: var(--gold); }
+.title { flex-direction: row; align-items: center; gap: 48px; }
+.title .words { display: flex; flex-direction: column; gap: 20px; flex: 1; min-width: 0; }
+.title img { width: 400px; height: 400px; object-fit: cover; border-radius: 50%; border: 6px solid var(--gold); box-shadow: 0 0 80px rgba(255,210,31,.25); flex: none; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; flex: 1; min-height: 0; }
+.cols.three { grid-template-columns: 1fr 1fr 1fr; gap: 24px; }
+.panel { background: var(--panel); border: 1px solid var(--line); padding: 24px 28px; display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; }
+.panel.top { border-top: 8px solid var(--gold); }
+.panel.top-good { border-top: 8px solid var(--good); }
+.panel.top-bad { border-top: 8px solid var(--bad); }
+.panel.top-cyan { border-top: 8px solid var(--cyan); }
+.panel h3 { font-family: var(--display); font-weight: 400; font-size: 32px; margin: 0; text-transform: uppercase; color: var(--gold); }
+.panel.top-good h3 { color: var(--good); }
+.panel.top-bad h3 { color: var(--bad); }
+.panel.top-cyan h3 { color: var(--cyan); }
+.panel p, .panel li { font-size: 25px; }
+ul.tight { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 11px; }
+ul.tight li::marker { color: var(--gold); }
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; counter-reset: s; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 68px 1fr; align-items: baseline; font-size: 29px; line-height: 1.26; }
+.steps li::before { content: counter(s); font-family: var(--display); font-size: 48px; color: var(--gold); }
+.steps code, code { font-family: var(--mono); color: var(--gold); font-size: .88em; }
+.steps small { display: block; font-size: 22px; color: var(--muted); margin-top: 4px; }
+
+.btn { font: 600 22px var(--mono); background: var(--panel); color: var(--paper); border: 2px solid var(--line); padding: 10px 18px; cursor: pointer; }
+.btn:hover { border-color: var(--gold); color: var(--gold); }
+.btn.primary { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+.btn.primary:hover { color: var(--ink); filter: brightness(1.08); }
+.btn.good-btn { background: var(--good); color: var(--ink); border-color: var(--good); }
+.btn.good-btn:hover { color: var(--ink); filter: brightness(1.08); }
+.btn.bad-btn { background: rgba(255,122,107,.16); color: var(--bad); border-color: var(--bad); }
+.btn.bad-btn:hover { background: var(--bad); color: var(--ink); }
+.btn[aria-pressed=true] { background: rgba(255,210,31,.16); border-color: var(--gold); color: var(--gold); }
+.btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+
+.quiz { display: flex; flex-direction: column; gap: 22px; }
+.quiz .q { font-size: 29px; font-weight: 700; }
+.quiz .opts { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+.quiz .btn { font-size: 21px; padding: 10px 16px; }
+.quiz .btn.right { background: var(--good); border-color: var(--good); color: var(--ink); }
+.quiz .btn.wrong { background: transparent; border-color: var(--bad); color: var(--bad); text-decoration: line-through; }
+
+.stat-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.stat-box { background: var(--panel); border: 1px solid var(--line); border-left: 6px solid var(--gold); padding: 14px 20px; }
+.stat-box .num { font-family: var(--display); font-size: 42px; color: var(--gold); line-height: 1; }
+.stat-box .lbl { font-family: var(--mono); font-size: 19px; color: var(--muted); margin-top: 4px; }
+
+.cmd { background: var(--ink); border: 1px solid var(--line); border-left: 4px solid var(--gold); padding: 12px 16px; font-family: var(--mono); font-size: 21px; color: var(--paper); overflow-x: auto; }
+
+.badge-pill { display: inline-block; font-family: var(--mono); font-size: 16px; padding: 3px 10px; border: 1px solid var(--line); background: var(--ink); color: var(--muted); }
+.badge-pill.ok { border-color: var(--good); color: var(--good); background: rgba(95,211,141,.1); }
+.badge-pill.bad { border-color: var(--bad); color: var(--bad); background: rgba(255,122,107,.1); }
+.badge-pill.cyan { border-color: var(--cyan); color: var(--cyan); background: rgba(107,214,255,.1); }
+
+/* Interactive Demo #2: Spot the Missing Details */
+.vague-chip {
+  font-family: var(--mono); font-size: 22px; background: rgba(255,122,107,.12);
+  border: 2px solid var(--bad); color: var(--paper); padding: 10px 16px;
+  display: flex; align-items: center; justify-content: space-between; cursor: pointer;
+  transition: border-color .2s ease, background .2s ease;
+}
+.vague-chip:hover { background: rgba(255,122,107,.2); }
+.vague-chip.active { border-color: var(--gold); background: rgba(255,210,31,.12); }
+.qa-list { display: flex; flex-direction: column; gap: 9px; flex: 1; min-height: 0; }
+.qa-card {
+  background: var(--ink); border: 1px solid var(--line); border-left: 4px solid var(--line);
+  padding: 9px 13px; cursor: pointer; transition: border-color .2s ease, background .2s ease, opacity .2s ease;
+}
+.qa-card:hover { border-color: var(--gold); }
+.qa-card.locked { opacity: .52; }
+.qa-card.open { border-left-color: var(--cyan); background: rgba(107,214,255,.07); opacity: 1; }
+.qa-card .qa-q { font-family: var(--mono); font-size: 17px; color: var(--gold); font-weight: 600; }
+.qa-card .qa-a { font-size: 19px; color: var(--paper); margin-top: 3px; }
+.qa-card.locked .qa-a { color: var(--muted); font-style: italic; }
+
+.spec-box {
+  background: var(--ink); border: 1px solid var(--line); padding: 14px 16px;
+  display: flex; flex-direction: column; gap: 11px; flex: 1; min-height: 0;
+  font-family: var(--mono); font-size: 18px; line-height: 1.4;
+}
+.spec-item {
+  border-left: 4px solid var(--line); padding: 8px 12px; background: rgba(255,255,255,.02);
+  transition: all .25s ease;
+}
+.spec-item.filled { border-left-color: var(--good); background: rgba(95,211,141,.1); }
+.spec-item.filled.guard { border-left-color: var(--cyan); background: rgba(107,214,255,.1); }
+.spec-item .spec-k { font-size: 15px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.spec-item.filled .spec-k { color: var(--good); }
+.spec-item.filled.guard .spec-k { color: var(--cyan); }
+.spec-item .spec-v { font-size: 19px; color: var(--muted); margin-top: 2px; }
+.spec-item.filled .spec-v { color: var(--paper); }
+
+/* Animated canvases */
+canvas.anim { background: var(--ink); border: 2px solid var(--line); width: 100%; height: auto; display: block; }
+.anim-panel { background: var(--panel); border: 1px solid var(--line); border-top: 8px solid var(--gold); padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+
+.slide:has(.cue) { padding: 42px 84px 48px; gap: 14px; }
+.slide:has(.cue) h2 { font-size: 52px; }
+.slide:has(.cue) .panel { padding: 16px 20px; gap: 11px; }
+
+.notes { display: none; }
+.notes-panel { position: fixed; left: 0; right: 0; bottom: 0; max-height: 46vh; overflow: auto; background: #f5f2e8; color: #07090b; border-top: 6px solid var(--gold); padding: 14px 24px 64px 24px; z-index: 4; display: none; font: 19px/1.45 var(--body); }
+body.show-notes .notes-panel { display: block; }
+.notes-panel h4 { margin: 0 0 6px; font: 600 15px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.notes-panel ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; }
+.notes-panel li { font-size: 19px; line-height: 1.45; }
+.notes-panel code { color: #07090b; background: #e4dcc0; padding: 1px 6px; font-size: 17px; }
+
+.nav { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 8px; align-items: center; z-index: 5; }
+.nav button { font: 600 15px var(--mono); background: var(--panel); color: var(--paper); border: 1px solid var(--line); padding: 8px 12px; cursor: pointer; }
+.nav button:hover { border-color: var(--gold); color: var(--gold); }
+.count { font: 15px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; padding-inline: 6px; }
+@media (prefers-reduced-motion: reduce) { .slide { transition: none; } }
+</style>
+<div class="viewport"><main class="stage" id="stage">
+
+<!-- SLIDE 1: TITLE -->
+<section class="slide title on" aria-label="Bonus lesson title">
+<aside class="notes" data-time="1 min"><ul>
+  <li><strong>Say out loud:</strong> "Today's superpower is called 'Interview Me First.' Instead of typing one short line and hoping the AI reads your mind, we're going to make Antigravity ask YOU questions and show a blueprint before it writes a single line of code."</li>
+  <li><strong>Click / Do:</strong> Point out the 3 chips at the bottom of the slide, then press Right Arrow to jump into the warm-up question.</li>
+  <li><strong>Takeaway:</strong> Great AI builders don't gamble on vague prompts — they plan first so the AI nails it on try #1.</li>
+</ul></aside>
+<div class="words">
+  <div class="eyebrow">Bonus Lesson · Spec-Driven Coding</div>
+  <h1>Interview me first: <em>plan</em> before you code</h1>
+  <p class="lede">Stop typing vague one-liners and watching the AI build the wrong thing. Make Antigravity ask questions and show you a blueprint first.</p>
+  <div class="plan">
+    <span><strong>Trap:</strong> Mind-reader AI</span>
+    <span><strong>Tools:</strong> /plan &amp; /grill-me</span>
+    <span><strong>Lab:</strong> Fix a boss fight</span>
+  </div>
+</div>
+<img alt="Cadott hornet mascot on a circuit board" src="/assets/hornet.jpg">
+</section>
+
+<!-- SLIDE 2: WARM-UP -->
+<section class="slide" aria-label="Warm-up">
+<aside class="notes" data-time="2 min"><ul>
+  <li><strong>Say out loud:</strong> "Be honest — raise your hand if you've ever typed something super short like 'add a shop' or 'make it cooler,' and then spent the next 20 minutes yelling at the AI to undo weird stuff you never asked for."</li>
+  <li><strong>Click / Do:</strong> Ask 1–2 students who raised their hand: "What's the funniest or weirdest thing the AI ever invented in your game?"</li>
+  <li><strong>Takeaway:</strong> That happens to everyone when you "vibe code" with one-line prompts — and today we fix it for good.</li>
+</ul></aside>
+<div class="eyebrow">Warm-up · be honest</div>
+<p class="big-q">Ever type <em>"add a shop"</em> — then spend 20 minutes undoing weird stuff you never asked for?</p>
+<p class="lede">When your prompt is one vague line, the AI doesn't stop to ask. It guesses 10 things at once — and half of them are wrong.</p>
+</section>
+
+<!-- SLIDE 3: THE PROBLEM -->
+<section class="slide" aria-label="Why vague prompts make AI guess wrong">
+<aside class="notes" data-time="3 min"><ul>
+  <li><strong>Say out loud:</strong> "Look what happens when you type just three words: 'add a shop.' Your brain has a picture of the exact shop you want — but the AI can't see inside your head, so it has to guess 10 different rules all by itself."</li>
+  <li><strong>Click / Do:</strong> Ask the room: "If I tell you to draw a 'shop' right now with zero rules, will everyone draw the same thing?" (No!)</li>
+  <li><strong>Takeaway:</strong> AI isn't a mind reader — every detail you leave out is a coin flip that can waste 20 minutes undoing broken code.</li>
+</ul></aside>
+<div class="eyebrow">The trap · casual "vibe coding"</div>
+<h2>One vague line = <em>10 wild guesses</em></h2>
+<div class="cols">
+  <div class="panel top-bad">
+    <h3>You typed: <code>"add a shop"</code></h3>
+    <ul class="tight">
+      <li><strong>What key opens it?</strong> <code>E</code>? <code>B</code>? Clicking a button?</li>
+      <li><strong>What money?</strong> Coins, gems, or score points?</li>
+      <li><strong>What's for sale?</strong> Speed, shields, or… exploding bananas?</li>
+      <li><strong>Does the game pause?</strong> Or do enemies clobber you while shopping?</li>
+    </ul>
+  </div>
+  <div class="panel top">
+    <h3>What happens next</h3>
+    <ul class="tight">
+      <li>The AI <strong>guesses all 10 answers</strong> without asking you.</li>
+      <li>It edits 6 files and accidentally breaks your jump or HUD.</li>
+      <li>You spend <strong>20 minutes undoing</strong> code you never wanted!</li>
+    </ul>
+  </div>
+</div>
+<p class="callout">AI isn't a mind reader — if you don't pick the rules, <em>it makes them up for you.</em></p>
+</section>
+
+<!-- SLIDE 4: INTERACTIVE DEMO #1 — MIND-READER AI VS BLUEPRINT AI -->
+<section class="slide" aria-label="Mind-reader AI vs blueprint AI demo">
+<aside class="notes" data-time="4 min"><ul>
+  <li><strong>Say out loud:</strong> "Let's watch our Hornet AI try the exact same prompt two different ways: first with a vague one-liner, and then with 'Interview Me First.'"</li>
+  <li><strong>Click / Do:</strong> Keep <strong>Mode: Vague Prompt</strong> selected and click <strong>Run Prompt!</strong> Let the room laugh at the banana-throwing shop crash. Then click <strong>Mode: Interview Me First</strong> and click <strong>Run Prompt!</strong> again.</li>
+  <li><strong>Takeaway:</strong> Spending 30 seconds answering 3 quick questions beats 20 minutes of fixing a broken banana shop.</li>
+</ul></aside>
+<div class="eyebrow">Live demo · watch the AI build "add a shop"</div>
+<h2>Mind-reader AI vs. <em>blueprint AI</em></h2>
+<div class="cue"><strong>Try both modes:</strong> Click <strong>Run Prompt!</strong> in <em>Vague Prompt</em> mode first — then switch to <em>Interview Me First</em> and run again!</div>
+<div class="anim-panel live">
+  <canvas class="anim" id="shop-canvas" width="1380" height="430" aria-label="Animated comparison of a vague prompt producing a chaotic banana-throwing shop versus Interview Me First asking 3 questions and building the exact shop"></canvas>
+  <div class="row">
+    <button class="btn bad-btn" id="shop-mode-vague" aria-pressed="true">Mode: Vague Prompt ("add a shop")</button>
+    <button class="btn good-btn" id="shop-mode-plan" aria-pressed="false">Mode: Interview Me First (/grill-me)</button>
+    <button class="btn primary" id="shop-go">Run Prompt!</button>
+    <button class="btn" id="shop-reset" style="margin-left:auto">Reset</button>
+  </div>
+</div>
+</section>
+
+<!-- SLIDE 5: WHAT IS A MINI-SPEC / PLAN? -->
+<section class="slide" aria-label="What is a mini-spec or plan">
+<aside class="notes" data-time="3 min"><ul>
+  <li><strong>Say out loud:</strong> "A plan — pros call it a mini-spec — is NOT a boring 5-page essay. It only needs three tiny parts: the Goal, How it works, and What NOT to touch."</li>
+  <li><strong>Click / Do:</strong> Point to the red card on the right ("What NOT to touch") and ask: "Why is telling the AI what NOT to touch secretly the best part?" (So it doesn't break things that already work!)</li>
+  <li><strong>Takeaway:</strong> A 3-part mini-plan takes 60 seconds to read and protects your working game from surprise breakages.</li>
+</ul></aside>
+<div class="eyebrow">The blueprint · 3 short parts</div>
+<h2>What makes a great <em>mini-plan</em>?</h2>
+<div class="stat-strip">
+  <div class="stat-box"><div class="num">1. Goal</div><div class="lbl">What the feature does</div></div>
+  <div class="stat-box"><div class="num">2. How</div><div class="lbl">Keys, rules, &amp; UI</div></div>
+  <div class="stat-box"><div class="num">3. Guardrails</div><div class="lbl">What NOT to touch</div></div>
+</div>
+<div class="cols three">
+  <div class="panel top-good">
+    <h3>1. Goal</h3>
+    <p>Add a coin shop so players can buy upgrades between enemy waves.</p>
+    <p class="small good">Clear target in 1 sentence.</p>
+  </div>
+  <div class="panel top-cyan">
+    <h3>2. How it works</h3>
+    <ul class="tight">
+      <li>Press <code>E</code> near the sign (pauses game).</li>
+      <li>Buy <strong>Speed</strong> (10c) or <strong>Shield</strong> (20c).</li>
+    </ul>
+  </div>
+  <div class="panel top-bad">
+    <h3>3. Don't touch</h3>
+    <ul class="tight">
+      <li>Keep player jump physics the same.</li>
+      <li>Don't delete the existing score HUD.</li>
+    </ul>
+  </div>
+</div>
+<p class="callout">A mini-plan takes <em>60 seconds</em> to check — and saves <em>20 minutes</em> of undoing broken code.</p>
+</section>
+
+<!-- SLIDE 6: HOW TO DO IT IN ANTIGRAVITY -->
+<section class="slide" aria-label="How to plan in Antigravity">
+<aside class="notes" data-time="3 min"><ul>
+  <li><strong>Say out loud:</strong> "Good news: you don't even have to write the mini-plan yourself! Antigravity has two built-in slash commands — /grill-me and /plan — plus one magic sentence you can paste into any AI chat."</li>
+  <li><strong>Click / Do:</strong> Read the yellow-bordered magic prompt out loud together so students see how simple it is to remember.</li>
+  <li><strong>Takeaway:</strong> Use <code>/grill-me</code>, <code>/plan</code>, or the 5-question prompt — and never let the AI code until you approve the plan.</li>
+</ul></aside>
+<div class="eyebrow">In Antigravity · 3 easy ways</div>
+<h2>Make Antigravity <em>interview you</em> first</h2>
+<ol class="steps">
+  <li><div><strong>Type <code>/grill-me</code> when you have a big idea.</strong><small>Antigravity interviews you with quick questions to catch missing details before touching your files.</small></div></li>
+  <li><div><strong>Type <code>/plan</code> to review the blueprint first.</strong><small>Antigravity writes a short step-by-step plan and waits for your thumbs-up before writing any code.</small></div></li>
+  <li><div><strong>Or paste this magic sentence into ANY chat:</strong>
+    <div class="cmd" style="margin-top:8px">"Before writing any code, ask me 5 quick questions, write a short plan, and wait for my approval."</div>
+  </div></li>
+</ol>
+<p class="callout" style="margin-top:auto">No code gets written until <em>you</em> read the plan and say: <em>"Looks good — build it!"</em></p>
+</section>
+
+<!-- SLIDE 7: INTERACTIVE DEMO #2 — SPOT THE MISSING DETAILS -->
+<section class="slide" aria-label="Spot the missing details interactive builder">
+<aside class="notes" data-time="4 min"><ul>
+  <li><strong>Say out loud:</strong> "Your turn to be the Game Director! Suppose a student types 'add a boss fight.' Let's grill this vague prompt together and watch the mini-plan build itself."</li>
+  <li><strong>Click / Do:</strong> Click the red <strong>"add a boss fight"</strong> bar, then click <strong>Grill Me!</strong> one question at a time. Before each click, ask the room: "What's a question the AI SHOULD ask first?"</li>
+  <li><strong>Takeaway:</strong> Four quick answers turn a risky 1-liner into a crystal-clear blueprint the AI can build cleanly on the first try.</li>
+</ul></aside>
+<div class="eyebrow">Live builder · fix a vague prompt together</div>
+<h2>Spot the missing details: <em>"add a boss fight"</em></h2>
+<div class="cue"><strong>Build it together:</strong> Click the vague prompt, then press <strong>Grill Me!</strong> to reveal 4 smart questions and watch the mini-plan lock in!</div>
+<div class="cols live">
+  <div class="panel top-bad" id="grill-left">
+    <div class="row" style="justify-content:space-between">
+      <h3 style="font-size:26px">1. Vague Prompt → Interview</h3>
+      <span class="badge-pill bad" id="grill-badge-l">too vague!</span>
+    </div>
+    <button class="vague-chip" id="vague-trigger" type="button">
+      <span>"add a boss fight"</span>
+      <span class="small gold" id="vague-hint">Click to grill →</span>
+    </button>
+    <div class="qa-list">
+      <div class="qa-card locked" data-idx="0">
+        <div class="qa-q">Q1 · When does the boss show up?</div>
+        <div class="qa-a">Click "Grill Me!" to ask...</div>
+      </div>
+      <div class="qa-card locked" data-idx="1">
+        <div class="qa-q">Q2 · How does the boss attack?</div>
+        <div class="qa-a">Click "Grill Me!" to ask...</div>
+      </div>
+      <div class="qa-card locked" data-idx="2">
+        <div class="qa-q">Q3 · How do you beat it?</div>
+        <div class="qa-a">Click "Grill Me!" to ask...</div>
+      </div>
+      <div class="qa-card locked" data-idx="3">
+        <div class="qa-q">Q4 · What should NOT change?</div>
+        <div class="qa-a">Click "Grill Me!" to ask...</div>
+      </div>
+    </div>
+  </div>
+  <div class="panel top-good">
+    <div class="row" style="justify-content:space-between">
+      <h3 style="font-size:26px">2. Rock-Solid Mini-Plan</h3>
+      <span class="badge-pill" id="grill-badge-r">0 / 4 details</span>
+    </div>
+    <div class="spec-box">
+      <div class="spec-item" id="spec-0">
+        <div class="spec-k">Goal &amp; Trigger</div>
+        <div class="spec-v">??? (AI would guess when boss spawns!)</div>
+      </div>
+      <div class="spec-item" id="spec-1">
+        <div class="spec-k">Boss Attacks</div>
+        <div class="spec-v">??? (AI might make it impossible or boring!)</div>
+      </div>
+      <div class="spec-item" id="spec-2">
+        <div class="spec-k">Win Rule &amp; UI</div>
+        <div class="spec-v">??? (AI might forget an HP bar!)</div>
+      </div>
+      <div class="spec-item guard" id="spec-3">
+        <div class="spec-k">What NOT to Touch</div>
+        <div class="spec-v">??? (AI might break Level 1 or movement!)</div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="row live">
+  <button class="btn primary" id="grill-next">Grill Me! (Next Question)</button>
+  <button class="btn good-btn" id="grill-all">Answer All 4</button>
+  <button class="btn" id="grill-reset" style="margin-left:auto">Reset</button>
+  <span class="small muted" id="grill-status">0 / 4 answered — way too vague to code!</span>
+</div>
+</section>
+
+<!-- SLIDE 8: PLAYBOOK — WHEN TO PLAN VS JUST CODE -->
+<section class="slide" aria-label="When to plan vs just code">
+<aside class="notes" data-time="2 min"><ul>
+  <li><strong>Say out loud:</strong> "Do you have to run /grill-me just to change a button from blue to green? Nope! That would be overkill. Here's the super simple rule for when to plan vs. when to just code."</li>
+  <li><strong>Click / Do:</strong> Toss a quick example to the room: "Shout it out — 'Add a save-game system': Plan or Just Code?" (Plan!) "'Make the jump 10% higher': Plan or Just Code?" (Just Code!)</li>
+  <li><strong>Takeaway:</strong> Tiny one-spot tweaks can go straight to code; any real feature with rules or multiple files gets a quick plan first.</li>
+</ul></aside>
+<div class="eyebrow">Builder playbook · know when to plan</div>
+<h2>When to <em>plan</em> vs. when to <em>just code</em></h2>
+<div class="cols">
+  <div class="panel top-good">
+    <h3>Plan first (<code>/grill-me</code> or <code>/plan</code>)</h3>
+    <ul class="tight">
+      <li><strong>Big features:</strong> shop, boss fight, inventory, save/load, or a new level.</li>
+      <li><strong>Rules &amp; UI:</strong> anything with controls, menus, timers, or win conditions.</li>
+      <li><strong>High stakes:</strong> any time you'd be mad if the AI broke your working game!</li>
+    </ul>
+    <p class="small good">30 seconds of Q&amp;A saves 20 minutes of cleanup.</p>
+  </div>
+  <div class="panel top-cyan">
+    <h3>Just code it (tiny tweaks)</h3>
+    <ul class="tight">
+      <li><strong>1 small value:</strong> change jump speed from <code>300</code> to <code>360</code>.</li>
+      <li><strong>Visual polish:</strong> swap a color, font size, or button label.</li>
+      <li><strong>Obvious fix:</strong> fix a spelling typo in "Game Over."</li>
+    </ul>
+    <p class="small cyan">Zero ambiguity = no interview needed.</p>
+  </div>
+</div>
+<p class="callout">Golden rule: <em>1 tiny tweak = just code it.</em> <em>A real feature = interview me first!</em></p>
+</section>
+
+<!-- SLIDE 9: QUIZ -->
+<section class="slide" aria-label="Did it stick quiz">
+<aside class="notes" data-time="2 min"><ul>
+  <li><strong>Say out loud:</strong> "Quick 3-question check before we open laptops! Shout out your vote for each one, then I'll click it."</li>
+  <li><strong>Click / Do:</strong> Read each question, get a room vote, then click the answer button (1: guesses 10 missing details wrong; 2: Goal, How it works, What NOT to touch; 3: Building a full boss fight).</li>
+  <li><strong>Takeaway:</strong> Everyone knows why we plan, what goes in a mini-plan, and when to use <code>/grill-me</code> or <code>/plan</code>.</li>
+</ul></aside>
+<div class="eyebrow">Quick check · vote, then click</div>
+<h2>Did it stick?</h2>
+<div class="quiz live">
+  <div>
+    <div class="q">1. Why do vague one-line prompts like <code>"add a shop"</code> usually waste time?</div>
+    <div class="opts">
+      <button class="btn" data-ok="0">The AI refuses to write any code</button>
+      <button class="btn" data-ok="1">The AI guesses 10 missing details wrong, and you spend 20 minutes undoing it</button>
+      <button class="btn" data-ok="0">Godot deletes your whole project</button>
+    </div>
+  </div>
+  <div>
+    <div class="q">2. What are the 3 parts of a solid mini-plan?</div>
+    <div class="opts">
+      <button class="btn" data-ok="1">Goal, How it works, and What NOT to touch</button>
+      <button class="btn" data-ok="0">A 10-page essay before you can open Godot</button>
+      <button class="btn" data-ok="0">Just the title of your game</button>
+    </div>
+  </div>
+  <div>
+    <div class="q">3. Which task should you use <code>/grill-me</code> or <code>/plan</code> for BEFORE coding?</div>
+    <div class="opts">
+      <button class="btn" data-ok="0">Changing the player's shirt color from blue to red</button>
+      <button class="btn" data-ok="1">Building a full boss fight with attacks, HP bar, and rewards</button>
+      <button class="btn" data-ok="0">Fixing one typo in "Game Over"</button>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- SLIDE 10: TODAY'S 5-MINUTE MISSION -->
+<section class="slide" aria-label="Today's 5-minute planning mission">
+<aside class="notes" data-time="5 min"><ul>
+  <li><strong>Say out loud:</strong> "Laptops open! Your 5-minute mission right now: pick ONE cool feature for your game, make Antigravity grill you first, approve the mini-plan, and watch it nail the build on try #1!"</li>
+  <li><strong>Click / Do:</strong> Leave this slide up on the projector while walking the room. Celebrate the first student who shows you an approved mini-plan before writing code!</li>
+  <li><strong>Takeaway:</strong> Students leave with the habit of using <code>/grill-me</code> and <code>/plan</code> as their default start for every big feature.</li>
+</ul></aside>
+<div class="eyebrow">Today's 5-minute mission · try it right now</div>
+<h2>Mission: get <em>grilled</em> before you build</h2>
+<ol class="steps">
+  <li><div><strong>Pick 1 real feature for your game today.</strong><small>Examples: a coin shop, a boss fight, a power-up, an inventory, or a new level.</small></div></li>
+  <li><div><strong>Run <code>/grill-me</code> or paste the 5-question prompt — NO code yet!</strong><small><code>"Before writing any code, ask me 5 quick questions, write a short plan, and wait for my approval."</code></small></div></li>
+  <li><div><strong>Answer the questions &amp; inspect the mini-plan.</strong><small>Check all 3 parts: <strong>Goal</strong>, <strong>How it works</strong>, and <strong>What NOT to touch</strong>.</small></div></li>
+  <li><div><strong>Approve it — then watch Antigravity nail it on try #1!</strong><small>Show a neighbor your approved mini-plan AND your working feature in Godot.</small></div></li>
+</ol>
+</section>
+
+</main></div>
+<div class="notes-panel" id="notes-panel"></div>
+
+<div class="nav">
+  <button id="prev" aria-label="Previous slide">←</button>
+  <span class="count" id="count"></span>
+  <button id="next" aria-label="Next slide">→</button>
+  <button id="notes-btn" title="Show teacher notes (N)">Notes</button>
+  <button id="notes-win" title="Open notes in a second window">Notes window</button>
+  <button id="full">Full screen</button>
+</div>
+
+<script>
+(() => {
+  const stage = document.getElementById('stage');
+  const slides = [...stage.querySelectorAll('.slide')];
+  const count = document.getElementById('count');
+  let i = 0;
+  const fromHash = () => {
+    const n = parseInt((location.hash.match(/^#s(\d+)$/) || [])[1], 10);
+    return Number.isFinite(n) && n >= 1 && n <= slides.length ? n - 1 : 0;
+  };
+  const show = n => {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('on', k === i));
+    count.textContent = `${i + 1} / ${slides.length}`;
+    try { history.replaceState(null, '', `#s${i + 1}`); } catch (e) {}
+    renderNotes();
+  };
+  let notesWin = null;
+  const notesHtml = () => {
+    const n = slides[i].querySelector('.notes');
+    const head = `Slide ${i + 1} of ${slides.length} · ${slides[i].getAttribute('aria-label')}${n?.dataset.time ? ' · ' + n.dataset.time : ''}`;
+    return `<h4>${head}</h4>${n ? n.innerHTML : '<p>No notes for this slide.</p>'}`;
+  };
+  const renderNotes = () => {
+    document.getElementById('notes-panel').innerHTML = notesHtml();
+    if (notesWin && !notesWin.closed) notesWin.document.getElementById('n').innerHTML = notesHtml();
+  };
+  document.getElementById('notes-btn').onclick = () => document.body.classList.toggle('show-notes');
+  document.getElementById('notes-win').onclick = () => {
+    notesWin = window.open('', 'deck-notes', 'width=720,height=820');
+    if (!notesWin) return;
+    notesWin.document.title = 'Teacher notes';
+    notesWin.document.body.innerHTML = '<style>body{font:22px/1.5 system-ui,sans-serif;margin:24px;background:#f5f2e8;color:#07090b}h4{font:600 16px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.08em}li{margin-bottom:10px}code{background:#e4dcc0;padding:1px 6px}</style><div id="n"></div>';
+    renderNotes();
+  };
+  const fit = () => {
+    const pad = document.fullscreenElement ? 0 : 32;
+    const s = Math.min((innerWidth - pad) / 1600, (innerHeight - pad) / 900);
+    stage.style.transform = `translate(-50%, -50%) scale(${s})`;
+  };
+  document.addEventListener('fullscreenchange', fit);
+  const typing = e => e.target.closest('input, textarea');
+  addEventListener('resize', fit);
+  addEventListener('keydown', e => {
+    if (typing(e) || e.target.closest('select')) return;
+    const onButton = e.target.closest('button, summary, a, select');
+    if (['ArrowRight', 'PageDown'].includes(e.key) || (!onButton && [' ', 'Enter'].includes(e.key))) { e.preventDefault(); show(i + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+    if (e.key.toLowerCase() === 'n') document.body.classList.toggle('show-notes');
+    if (e.key === 'Home') show(0);
+    if (e.key === 'End') show(slides.length - 1);
+  });
+  stage.addEventListener('click', e => {
+    if (e.target.closest('.live, a, details')) return;
+    const r = stage.getBoundingClientRect();
+    show(e.clientX < r.left + r.width / 3 ? i - 1 : i + 1);
+  });
+  document.getElementById('prev').onclick = () => show(i - 1);
+  document.getElementById('next').onclick = () => show(i + 1);
+  document.getElementById('full').onclick = () => {
+    (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch?.(() => {});
+  };
+  fit();
+  show(fromHash());
+})();
+
+const $ = id => document.getElementById(id);
+const slideOn = el => el.closest('.slide').classList.contains('on');
+const animate = (el, frame) => {
+  let last = performance.now();
+  const loop = () => {
+    const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (slideOn(el) && !document.hidden) frame(dt);
+    requestAnimationFrame(loop);
+  };
+  loop();
+};
+
+// Shared Cadott Hornet helper renderer
+function drawHornet(ctx, cx, cy, u, face, mood, t, tint) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(face < 0 ? -u : u, u);
+  const flap = Math.sin(t * (mood === 'sweat' ? 28 : 18)) * 0.28;
+  ctx.fillStyle = 'rgba(245,242,232,.85)';
+  ctx.save(); ctx.translate(-6, -12); ctx.rotate(-0.4 + flap);
+  ctx.beginPath(); ctx.ellipse(0, -5, 14, 7, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.translate(6, -12); ctx.rotate(0.3 - flap);
+  ctx.beginPath(); ctx.ellipse(0, -5, 12, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  ctx.fillStyle = tint || '#ffd21f';
+  ctx.beginPath(); ctx.moveTo(-22, -5); ctx.lineTo(-34, 0); ctx.lineTo(-22, 5); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(-22, -11, 36, 22, 9); ctx.fill();
+  ctx.fillStyle = '#07090b';
+  [-14, -5, 4].forEach(x => ctx.fillRect(x, -11, 5, 22));
+  ctx.fillStyle = '#f5a800';
+  ctx.beginPath(); ctx.roundRect(12, -10, 15, 20, 6); ctx.fill();
+  if (mood === 'dizzy') {
+    ctx.strokeStyle = '#07090b'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(18, -6); ctx.lineTo(24, 0); ctx.moveTo(24, -6); ctx.lineTo(18, 0); ctx.stroke();
+  } else if (mood === 'sweat') {
+    ctx.fillStyle = '#f5f2e8'; ctx.beginPath(); ctx.arc(21, -3, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#07090b'; ctx.beginPath(); ctx.arc(22, -3, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#07090b'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(16, -8); ctx.lineTo(25, -6); ctx.stroke();
+  } else {
+    ctx.fillStyle = '#07090b'; ctx.fillRect(19, -5, 4, 4);
+    ctx.strokeStyle = '#07090b'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.arc(21, 1, 4, 0.2, Math.PI - 0.3); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// =============================================================
+// SLIDE 4: INTERACTIVE DEMO #1 — MIND-READER AI vs BLUEPRINT AI
+// =============================================================
+(() => {
+  const cv = $('shop-canvas'), ctx = cv.getContext('2d');
+  const W = 1380, H = 430;
+  let mode = 'vague'; // 'vague' | 'plan'
+  let state = 'idle'; // 'idle' | 'running' | 'crashed' | 'done'
+  let t = 0, runT = 0, shake = 0, sparks = [];
+
+  function spawn(x, y, text, color) {
+    sparks.push({ x, y, vx: (Math.random() - .5) * 200, vy: -90 - Math.random() * 110, text, color, life: 1.5, max: 1.5 });
+  }
+
+  function reset() {
+    state = 'idle';
+    runT = 0;
+    shake = 0;
+    sparks = [];
+  }
+
+  function launch() {
+    reset();
+    state = 'running';
+  }
+
+  function setMode(m) {
+    mode = m;
+    $('shop-mode-vague').setAttribute('aria-pressed', String(m === 'vague'));
+    $('shop-mode-plan').setAttribute('aria-pressed', String(m === 'plan'));
+    reset();
+  }
+
+  function drawCard(x, y, w, h, title, accent, lines, prog) {
+    ctx.fillStyle = '#12161a';
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, 10); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = accent;
+    ctx.font = '700 20px "JetBrains Mono", monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText(title, x + 20, y + 34);
+
+    ctx.strokeStyle = '#2a3037'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x + 18, y + 48); ctx.lineTo(x + w - 18, y + 48); ctx.stroke();
+
+    lines.forEach((ln, idx) => {
+      ctx.fillStyle = ln.color || '#f5f2e8';
+      ctx.font = `${ln.bold ? '700' : '400'} 18px "JetBrains Mono", monospace`;
+      ctx.fillText(ln.text, x + 20, y + 80 + idx * 30);
+    });
+
+    if (typeof prog === 'number') {
+      const bx = x + 20, by = y + h - 26, bw = w - 40, bh = 12;
+      ctx.fillStyle = '#07090b'; ctx.fillRect(bx, by, bw, bh);
+      ctx.fillStyle = accent; ctx.fillRect(bx, by, bw * Math.max(0, Math.min(1, prog)), bh);
+      ctx.strokeStyle = '#2a3037'; ctx.lineWidth = 1.5; ctx.strokeRect(bx, by, bw, bh);
+    }
+  }
+
+  function frame(dt) {
+    t += dt;
+    shake = Math.max(0, shake - dt * 9);
+
+    if (state === 'running') {
+      runT += dt;
+      if (mode === 'vague' && runT >= 2.2) {
+        state = 'crashed';
+        shake = 1.0;
+        const msgs = ['BANANA SHOP?!', 'JUMP BROKEN!', 'WHO ASKED?!', 'UNDO! UNDO!', '20 MIN WASTED!'];
+        for (let k = 0; k < 14; k++) {
+          spawn(1030, 210, msgs[k % msgs.length], k % 2 ? '#ff7a6b' : '#ffd21f');
+        }
+      } else if (mode === 'plan' && runT >= 3.4) {
+        state = 'done';
+        spawn(1055, 195, 'EXACT SHOP BUILT!', '#5fd38d');
+        spawn(1055, 235, 'NAILED IT 1ST TRY!', '#ffd21f');
+      }
+    }
+
+    ctx.save();
+    if (shake > 0) ctx.translate((Math.random() - .5) * 16 * shake, (Math.random() - .5) * 16 * shake);
+    ctx.fillStyle = '#07090b';
+    ctx.fillRect(0, 0, W, H);
+
+    // Header banner
+    ctx.textAlign = 'center';
+    ctx.font = '700 23px "JetBrains Mono", monospace';
+    if (mode === 'vague') {
+      ctx.fillStyle = state === 'crashed' ? '#ff7a6b' : '#ffd21f';
+      ctx.fillText(
+        state === 'crashed'
+          ? 'OOPS! Hornet guessed wildly and built a broken BANANA-THROWING SHOP!'
+          : 'VAGUE PROMPT: Hornet skips planning and guesses 10 things at once',
+        W / 2, 38
+      );
+    } else {
+      ctx.fillStyle = state === 'done' ? '#5fd38d' : '#6bd6ff';
+      ctx.fillText(
+        state === 'done'
+          ? 'FIRST TRY! 3 quick questions + thumbs-up = exact coin shop, zero undoing!'
+          : 'INTERVIEW ME FIRST: Hornet asks 3 quick questions before writing code',
+        W / 2, 38
+      );
+    }
+
+    // Left card: Student prompt
+    drawCard(36, 78, 300, 240, 'STUDENT PROMPT', mode === 'vague' ? '#ff7a6b' : '#6bd6ff', mode === 'vague'
+      ? [
+          { text: '"add a shop"', color: '#ffd21f', bold: true },
+          { text: '', color: '#a8b0b8' },
+          { text: 'Keys?     (missing)', color: '#ff7a6b' },
+          { text: 'Items?    (missing)', color: '#ff7a6b' },
+          { text: 'Pause?    (missing)', color: '#ff7a6b' },
+        ]
+      : [
+          { text: '/grill-me add a shop', color: '#6bd6ff', bold: true },
+          { text: '', color: '#a8b0b8' },
+          { text: '1. Ask me 3 questions', color: '#f5f2e8' },
+          { text: '2. Show a short plan', color: '#f5f2e8' },
+          { text: '3. Wait for thumbs-up', color: '#5fd38d' },
+        ]);
+
+    // Middle card: Planning / Guessing stage
+    if (mode === 'vague') {
+      const gPct = state === 'idle' ? 0 : state === 'running' ? Math.min(1, runT / 1.1) : 1;
+      drawCard(395, 78, 410, 240, 'MIND-READER GUESSING...', state === 'crashed' ? '#ff7a6b' : '#ffd21f',
+        state === 'idle'
+          ? [
+              { text: 'No questions asked!', color: '#a8b0b8' },
+              { text: 'Press "Run Prompt!" to', color: '#a8b0b8' },
+              { text: 'see what Hornet guesses...', color: '#ffd21f' },
+            ]
+          : [
+              { text: 'Guess 1: Sell BANANAS??', color: '#ff7a6b', bold: true },
+              { text: 'Guess 2: Price = 9999g??', color: '#ffd21f' },
+              { text: 'Guess 3: Open with F9??', color: '#ff7a6b' },
+              { text: 'Guess 4: Delete jump()?!', color: '#ff7a6b', bold: true },
+            ],
+        gPct);
+    } else {
+      const qCount = state === 'idle' ? 0 : state === 'done' ? 4 : Math.min(4, Math.floor(runT / 0.55) + 1);
+      const qLines = [
+        { text: qCount >= 1 ? 'Q1: Open with E? -> YES ✓' : 'Q1: Waiting...', color: qCount >= 1 ? '#5fd38d' : '#a8b0b8' },
+        { text: qCount >= 2 ? 'Q2: Spend coins? -> YES ✓' : 'Q2: Waiting...', color: qCount >= 2 ? '#5fd38d' : '#a8b0b8' },
+        { text: qCount >= 3 ? 'Q3: Speed + Shield? ✓' : 'Q3: Waiting...', color: qCount >= 3 ? '#5fd38d' : '#a8b0b8' },
+        { text: qCount >= 4 ? 'STUDENT: APPROVED! 👍' : 'Waiting for approval...', color: qCount >= 4 ? '#ffd21f' : '#a8b0b8', bold: qCount >= 4 },
+      ];
+      drawCard(395, 78, 410, 240, 'BLUEPRINT INTERVIEW', qCount >= 4 ? '#5fd38d' : '#6bd6ff', qLines, qCount / 4);
+    }
+
+    // Right card: Result in Godot
+    if (mode === 'vague') {
+      const bPct = state === 'idle' ? 0 : state === 'running' ? Math.max(0, (runT - 0.9) / 1.3) : 1;
+      drawCard(865, 78, 478, 240, state === 'crashed' ? 'RESULT: BROKEN SHOP!' : 'RESULT IN GODOT',
+        state === 'crashed' ? '#ff7a6b' : '#2a3037',
+        state === 'crashed'
+          ? [
+              { text: '🍌 BANANA THROWER SHOP 🍌', color: '#ffd21f', bold: true },
+              { text: '• Enemies still attack in menu', color: '#ff7a6b' },
+              { text: '• Jump button overwritten!', color: '#ff7a6b' },
+              { text: '• Time wasted undoing: 20 min', color: '#f5f2e8', bold: true },
+            ]
+          : [
+              { text: 'Waiting for code...', color: '#a8b0b8' },
+              { text: '(Hornet is about to guess)', color: '#a8b0b8' },
+            ],
+        bPct);
+    } else {
+      const bPct = state === 'idle' ? 0 : state === 'done' ? 1 : Math.max(0, (runT - 2.1) / 1.3);
+      drawCard(865, 78, 478, 240, state === 'done' ? 'RESULT: EXACT COIN SHOP ✓' : 'RESULT IN GODOT',
+        state === 'done' ? '#5fd38d' : '#2a3037',
+        state === 'done'
+          ? [
+              { text: '★ COIN SHOP (Press E) ★', color: '#5fd38d', bold: true },
+              { text: '• Game pauses safely', color: '#f5f2e8' },
+              { text: '• Speed (10c) & Shield (20c)', color: '#6bd6ff' },
+              { text: '• Built on try #1 · 0 min wasted!', color: '#ffd21f', bold: true },
+            ]
+          : [
+              { text: 'Waiting for plan approval...', color: '#a8b0b8' },
+              { text: 'No files touched yet!', color: '#6bd6ff' },
+            ],
+        bPct);
+    }
+
+    // Arrows between cards
+    ctx.strokeStyle = '#ffd21f'; ctx.lineWidth = 3;
+    [[344, 198, 386, 198], [813, 198, 855, 198]].forEach(([x1, y1, x2, y2]) => {
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x2 - 9, y2 - 7); ctx.lineTo(x2, y2); ctx.lineTo(x2 - 9, y2 + 7); ctx.stroke();
+    });
+
+    // Animated Hornet flying along the bottom track
+    let hx = 185, mood = 'happy', label = 'Ready';
+    if (mode === 'vague') {
+      if (state === 'running') {
+        hx = 185 + Math.min(1, runT / 2.2) * 900;
+        mood = 'sweat';
+        label = runT < 1.1 ? 'Guessing wildly... ???' : 'Coding random bananas!';
+      } else if (state === 'crashed') {
+        hx = 1085;
+        mood = 'dizzy';
+        label = 'Oops! 20 min of undoing...';
+      } else {
+        label = 'Hornet AI (no plan)';
+      }
+    } else {
+      if (state === 'running') {
+        if (runT < 2.1) {
+          hx = 185 + Math.min(1, runT / 0.6) * 415;
+          mood = 'happy';
+          label = 'Asking 3 quick questions...';
+        } else {
+          hx = 600 + Math.min(1, (runT - 2.1) / 1.3) * 485;
+          mood = 'happy';
+          label = 'Building approved blueprint!';
+        }
+      } else if (state === 'done') {
+        hx = 1085;
+        mood = 'happy';
+        label = 'Nailed it on the first try!';
+      } else {
+        label = 'Hornet AI (blueprint mode)';
+      }
+    }
+
+    drawHornet(ctx, hx, 372 + Math.sin(t * 8) * 5, 1.35, 1, mood, t, mode === 'vague' ? '#ff7a6b' : '#5fd38d');
+    ctx.textAlign = 'center';
+    ctx.font = '700 18px "JetBrains Mono", monospace';
+    ctx.fillStyle = mode === 'vague' ? '#ffd21f' : '#5fd38d';
+    ctx.fillText(label, hx, 416);
+
+    // Sparks
+    sparks = sparks.filter(s => s.life > 0);
+    for (const s of sparks) {
+      s.life -= dt;
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.vy += 210 * dt;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, s.life / s.max);
+      ctx.fillStyle = s.color;
+      ctx.font = '700 20px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(s.text, s.x, s.y);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  $('shop-mode-vague').onclick = () => setMode('vague');
+  $('shop-mode-plan').onclick = () => setMode('plan');
+  $('shop-go').onclick = launch;
+  $('shop-reset').onclick = reset;
+
+  frame(0);
+  animate(cv, frame);
+})();
+
+// =============================================================
+// SLIDE 7: INTERACTIVE DEMO #2 — SPOT THE MISSING DETAILS
+// =============================================================
+(() => {
+  const ITEMS = [
+    {
+      answer: 'Student: "After Wave 5 — lock the arena doors."',
+      spec: 'Spawn Boss after Wave 5 and lock arena doors.'
+    },
+    {
+      answer: 'Student: "3 slow fireballs, then a ground slam."',
+      spec: 'Pattern: 3 slow fireballs → telegraphed ground slam.'
+    },
+    {
+      answer: 'Student: "Jump on its head 5 times + show HP bar."',
+      spec: '5 head-stomps to win; show Boss HP bar at top.'
+    },
+    {
+      answer: 'Student: "Don\'t touch player physics or Level 1!"',
+      spec: 'Keep player movement physics & Level 1 untouched.'
+    }
+  ];
+
+  const revealed = [false, false, false, false];
+  const cards = [...document.querySelectorAll('.qa-card')];
+
+  function render() {
+    const count = revealed.filter(Boolean).length;
+    cards.forEach((card, idx) => {
+      const open = revealed[idx];
+      card.classList.toggle('open', open);
+      card.classList.toggle('locked', !open);
+      card.querySelector('.qa-a').textContent = open ? ITEMS[idx].answer : 'Click "Grill Me!" to ask...';
+
+      const spec = $(`spec-${idx}`);
+      spec.classList.toggle('filled', open);
+      spec.querySelector('.spec-v').textContent = open
+        ? ITEMS[idx].spec
+        : [
+            '??? (AI would guess when boss spawns!)',
+            '??? (AI might make it impossible or boring!)',
+            '??? (AI might forget an HP bar!)',
+            '??? (AI might break Level 1 or movement!)'
+          ][idx];
+    });
+
+    const bl = $('grill-badge-l'), br = $('grill-badge-r'), left = $('grill-left');
+    const chip = $('vague-trigger'), hint = $('vague-hint'), st = $('grill-status');
+
+    if (count === 0) {
+      bl.textContent = 'too vague!';
+      bl.className = 'badge-pill bad';
+      br.textContent = '0 / 4 details';
+      br.className = 'badge-pill';
+      left.className = 'panel top-bad';
+      chip.classList.remove('active');
+      hint.textContent = 'Click to grill →';
+      st.textContent = '0 / 4 answered — way too vague to code!';
+    } else if (count < 4) {
+      bl.textContent = `grilling (${count}/4)`;
+      bl.className = 'badge-pill cyan';
+      br.textContent = `${count} / 4 details`;
+      br.className = 'badge-pill cyan';
+      left.className = 'panel top-cyan';
+      chip.classList.add('active');
+      hint.textContent = 'Grilling...';
+      st.textContent = `${count} / 4 answered — keep grilling!`;
+    } else {
+      bl.textContent = 'interview done ✓';
+      bl.className = 'badge-pill ok';
+      br.textContent = 'READY TO BUILD ✓';
+      br.className = 'badge-pill ok';
+      left.className = 'panel top-good';
+      chip.classList.add('active');
+      hint.textContent = 'Plan locked in ✓';
+      st.textContent = '4 / 4 locked in! Approve this mini-plan and build on try #1!';
+    }
+  }
+
+  function revealNext() {
+    const nextIdx = revealed.indexOf(false);
+    if (nextIdx !== -1) {
+      revealed[nextIdx] = true;
+      render();
+    }
+  }
+
+  cards.forEach((card, idx) => {
+    card.onclick = () => {
+      revealed[idx] = !revealed[idx];
+      render();
+    };
+  });
+  $('vague-trigger').onclick = revealNext;
+  $('grill-next').onclick = revealNext;
+  $('grill-all').onclick = () => { revealed.fill(true); render(); };
+  $('grill-reset').onclick = () => { revealed.fill(false); render(); };
+
+  render();
+})();
+
+document.querySelectorAll('.quiz .btn').forEach(b => b.onclick = () => b.classList.add(b.dataset.ok === '1' ? 'right' : 'wrong'));
+</script>
+</html>
